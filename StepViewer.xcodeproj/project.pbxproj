@@ -1,0 +1,486 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		EFC48F6330DC5A5B00A9B407 /* libTKBRep.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F5D30DC5A5A00A9B407 /* libTKBRep.8.0.2.dylib */; };
+		EFC48F6530DC5A5B00A9B407 /* libTKXSBase.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F5E30DC5A5B00A9B407 /* libTKXSBase.8.0.2.dylib */; };
+		EFC48F6730DC5A5B00A9B407 /* libTKMath.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F5F30DC5A5B00A9B407 /* libTKMath.8.0.2.dylib */; };
+		EFC48F6930DC5A5B00A9B407 /* libTKernel.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F6030DC5A5B00A9B407 /* libTKernel.8.0.2.dylib */; };
+		EFC48F6B30DC5A5B00A9B407 /* libTKTopAlgo.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F6130DC5A5B00A9B407 /* libTKTopAlgo.8.0.2.dylib */; };
+		EFC48F6D30DC5A5B00A9B407 /* libTKXMesh.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F6230DC5A5B00A9B407 /* libTKXMesh.8.0.2.dylib */; };
+		EFC48F7130DC5BAC00A9B407 /* libTKXSDRAWSTEP.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F7030DC5BAC00A9B407 /* libTKXSDRAWSTEP.8.0.2.dylib */; };
+		EFC48F7430DC5C0300A9B407 /* libTKShHealing.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F7330DC5C0300A9B407 /* libTKShHealing.8.0.2.dylib */; };
+		EFC48F8530DC5FC500A9B407 /* libTKDESTEP.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F8230DC5FC500A9B407 /* libTKDESTEP.8.0.2.dylib */; };
+		EFC48F8730DC5FC500A9B407 /* libTKMesh.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F8330DC5FC500A9B407 /* libTKMesh.8.0.2.dylib */; };
+		EFC48F8930DC5FC500A9B407 /* libTKDE.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F8430DC5FC500A9B407 /* libTKDE.8.0.2.dylib */; };
+		EFC48F9130DC635A00A9B407 /* libTKLCAF.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F8D30DC635A00A9B407 /* libTKLCAF.8.0.2.dylib */; };
+		EFC48F9330DC635A00A9B407 /* libTKCAF.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F8E30DC635A00A9B407 /* libTKCAF.8.0.2.dylib */; };
+		EFC48F9530DC635A00A9B407 /* libTKDCAF.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F8F30DC635A00A9B407 /* libTKDCAF.8.0.2.dylib */; };
+		EFC48F9730DC635A00A9B407 /* libTKXCAF.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9030DC635A00A9B407 /* libTKXCAF.8.0.2.dylib */; };
+		EFC48F9E30DC64E400A9B407 /* libTKGeomAlgo.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9A30DC64E400A9B407 /* libTKGeomAlgo.8.0.2.dylib */; };
+		EFC48FA030DC64E400A9B407 /* libTKG2d.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9B30DC64E400A9B407 /* libTKG2d.8.0.2.dylib */; };
+		EFC48FA230DC64E400A9B407 /* libTKG3d.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9C30DC64E400A9B407 /* libTKG3d.8.0.2.dylib */; };
+		EFC48FA430DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9D30DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		EFC48F4A30DC514100A9B407 /* StepViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StepViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EFC48F5D30DC5A5A00A9B407 /* libTKBRep.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKBRep.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKBRep.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F5E30DC5A5B00A9B407 /* libTKXSBase.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKXSBase.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKXSBase.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F5F30DC5A5B00A9B407 /* libTKMath.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKMath.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKMath.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F6030DC5A5B00A9B407 /* libTKernel.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKernel.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKernel.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F6130DC5A5B00A9B407 /* libTKTopAlgo.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKTopAlgo.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKTopAlgo.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F6230DC5A5B00A9B407 /* libTKXMesh.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKXMesh.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKXMesh.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F7030DC5BAC00A9B407 /* libTKXSDRAWSTEP.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKXSDRAWSTEP.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKXSDRAWSTEP.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F7330DC5C0300A9B407 /* libTKShHealing.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKShHealing.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKShHealing.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F8230DC5FC500A9B407 /* libTKDESTEP.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKDESTEP.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKDESTEP.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F8330DC5FC500A9B407 /* libTKMesh.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKMesh.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKMesh.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F8430DC5FC500A9B407 /* libTKDE.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKDE.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKDE.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F8D30DC635A00A9B407 /* libTKLCAF.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKLCAF.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKLCAF.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F8E30DC635A00A9B407 /* libTKCAF.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKCAF.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKCAF.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F8F30DC635A00A9B407 /* libTKDCAF.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKDCAF.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKDCAF.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F9030DC635A00A9B407 /* libTKXCAF.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKXCAF.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKXCAF.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F9A30DC64E400A9B407 /* libTKGeomAlgo.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKGeomAlgo.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKGeomAlgo.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F9B30DC64E400A9B407 /* libTKG2d.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKG2d.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKG2d.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F9C30DC64E400A9B407 /* libTKG3d.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKG3d.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKG3d.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48F9D30DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKGeomBase.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKGeomBase.8.0.2.dylib; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		EFC48FA830DC6AF800A9B407 /* Exceptions for "StepViewer" folder in "StepViewer" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = EFC48F4930DC514100A9B407 /* StepViewer */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		EFC48F7930DC5C7A00A9B407 /* Exceptions for "StepViewer" folder in "Copy Bundle Resources" phase from "StepViewer" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = EFC48F4830DC514100A9B407 /* Resources */;
+			membershipExceptions = (
+				StepLoader.h,
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		EFC48F4C30DC514100A9B407 /* StepViewer */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				EFC48FA830DC6AF800A9B407 /* Exceptions for "StepViewer" folder in "StepViewer" target */,
+				EFC48F7930DC5C7A00A9B407 /* Exceptions for "StepViewer" folder in "Copy Bundle Resources" phase from "StepViewer" target */,
+			);
+			path = StepViewer;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EFC48F4730DC514100A9B407 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFC48F9E30DC64E400A9B407 /* libTKGeomAlgo.8.0.2.dylib in Frameworks */,
+				EFC48FA430DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib in Frameworks */,
+				EFC48F6930DC5A5B00A9B407 /* libTKernel.8.0.2.dylib in Frameworks */,
+				EFC48F8530DC5FC500A9B407 /* libTKDESTEP.8.0.2.dylib in Frameworks */,
+				EFC48F7430DC5C0300A9B407 /* libTKShHealing.8.0.2.dylib in Frameworks */,
+				EFC48F9530DC635A00A9B407 /* libTKDCAF.8.0.2.dylib in Frameworks */,
+				EFC48F8930DC5FC500A9B407 /* libTKDE.8.0.2.dylib in Frameworks */,
+				EFC48FA030DC64E400A9B407 /* libTKG2d.8.0.2.dylib in Frameworks */,
+				EFC48F6D30DC5A5B00A9B407 /* libTKXMesh.8.0.2.dylib in Frameworks */,
+				EFC48F9730DC635A00A9B407 /* libTKXCAF.8.0.2.dylib in Frameworks */,
+				EFC48F6330DC5A5B00A9B407 /* libTKBRep.8.0.2.dylib in Frameworks */,
+				EFC48F6530DC5A5B00A9B407 /* libTKXSBase.8.0.2.dylib in Frameworks */,
+				EFC48F6730DC5A5B00A9B407 /* libTKMath.8.0.2.dylib in Frameworks */,
+				EFC48FA230DC64E400A9B407 /* libTKG3d.8.0.2.dylib in Frameworks */,
+				EFC48F6B30DC5A5B00A9B407 /* libTKTopAlgo.8.0.2.dylib in Frameworks */,
+				EFC48F8730DC5FC500A9B407 /* libTKMesh.8.0.2.dylib in Frameworks */,
+				EFC48F7130DC5BAC00A9B407 /* libTKXSDRAWSTEP.8.0.2.dylib in Frameworks */,
+				EFC48F9130DC635A00A9B407 /* libTKLCAF.8.0.2.dylib in Frameworks */,
+				EFC48F9330DC635A00A9B407 /* libTKCAF.8.0.2.dylib in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EFC48F4130DC514100A9B407 = {
+			isa = PBXGroup;
+			children = (
+				EFC48F4C30DC514100A9B407 /* StepViewer */,
+				EFC48F5C30DC54F400A9B407 /* Frameworks */,
+				EFC48F4B30DC514100A9B407 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EFC48F4B30DC514100A9B407 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EFC48F4A30DC514100A9B407 /* StepViewer.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EFC48F5C30DC54F400A9B407 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				EFC48F9B30DC64E400A9B407 /* libTKG2d.8.0.2.dylib */,
+				EFC48F9C30DC64E400A9B407 /* libTKG3d.8.0.2.dylib */,
+				EFC48F9A30DC64E400A9B407 /* libTKGeomAlgo.8.0.2.dylib */,
+				EFC48F9D30DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib */,
+				EFC48F8E30DC635A00A9B407 /* libTKCAF.8.0.2.dylib */,
+				EFC48F8F30DC635A00A9B407 /* libTKDCAF.8.0.2.dylib */,
+				EFC48F8D30DC635A00A9B407 /* libTKLCAF.8.0.2.dylib */,
+				EFC48F9030DC635A00A9B407 /* libTKXCAF.8.0.2.dylib */,
+				EFC48F8430DC5FC500A9B407 /* libTKDE.8.0.2.dylib */,
+				EFC48F8230DC5FC500A9B407 /* libTKDESTEP.8.0.2.dylib */,
+				EFC48F8330DC5FC500A9B407 /* libTKMesh.8.0.2.dylib */,
+				EFC48F7330DC5C0300A9B407 /* libTKShHealing.8.0.2.dylib */,
+				EFC48F7030DC5BAC00A9B407 /* libTKXSDRAWSTEP.8.0.2.dylib */,
+				EFC48F5D30DC5A5A00A9B407 /* libTKBRep.8.0.2.dylib */,
+				EFC48F6030DC5A5B00A9B407 /* libTKernel.8.0.2.dylib */,
+				EFC48F5F30DC5A5B00A9B407 /* libTKMath.8.0.2.dylib */,
+				EFC48F6130DC5A5B00A9B407 /* libTKTopAlgo.8.0.2.dylib */,
+				EFC48F6230DC5A5B00A9B407 /* libTKXMesh.8.0.2.dylib */,
+				EFC48F5E30DC5A5B00A9B407 /* libTKXSBase.8.0.2.dylib */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EFC48F4930DC514100A9B407 /* StepViewer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EFC48F5930DC514400A9B407 /* Build configuration list for PBXNativeTarget "StepViewer" */;
+			buildPhases = (
+				EFC48F4630DC514100A9B407 /* Sources */,
+				EFC48F4730DC514100A9B407 /* Frameworks */,
+				EFC48F4830DC514100A9B407 /* Resources */,
+				EFC48FA630DC689D00A9B407 /* ShellScript */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				EFC48F4C30DC514100A9B407 /* StepViewer */,
+			);
+			name = StepViewer;
+			packageProductDependencies = (
+			);
+			productName = StepViewer;
+			productReference = EFC48F4A30DC514100A9B407 /* StepViewer.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EFC48F4230DC514100A9B407 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1610;
+				LastUpgradeCheck = 1610;
+				TargetAttributes = {
+					EFC48F4930DC514100A9B407 = {
+						CreatedOnToolsVersion = 16.1;
+						LastSwiftMigration = 1610;
+					};
+				};
+			};
+			buildConfigurationList = EFC48F4530DC514100A9B407 /* Build configuration list for PBXProject "StepViewer" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = EFC48F4130DC514100A9B407;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EFC48F4B30DC514100A9B407 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EFC48F4930DC514100A9B407 /* StepViewer */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EFC48F4830DC514100A9B407 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		EFC48FA630DC689D00A9B407 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"${CONFIGURATION}\" = \"Release\" ]; then\n    export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\n\n    APP_BUNDLE=\"${BUILT_PRODUCTS_DIR}/${FULL_PRODUCT_NAME}\"\n    EXECUTABLE=\"${APP_BUNDLE}/Contents/MacOS/${PRODUCT_NAME}\"\n    FRAMEWORKS_DIR=\"${APP_BUNDLE}/Contents/Frameworks\"\n\n    mkdir -p \"${FRAMEWORKS_DIR}\"\n\n    if command -v dylibbundler >/dev/null 2>&1; then\n        dylibbundler -od -of -b \\\n            -x \"${EXECUTABLE}\" \\\n            -d \"${FRAMEWORKS_DIR}\" \\\n            -p \"@executable_path/../Frameworks/\" \\\n            -s \"/opt/homebrew/opt/opencascade/lib\" \\\n            -s \"/opt/homebrew/lib\" \\\n            -s \"/usr/local/lib\" 2>/dev/null || true\n\n        for dylib in \"${FRAMEWORKS_DIR}\"/*.dylib; do\n            [ -e \"$dylib\" ] || continue\n            codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" --timestamp=none \"${dylib}\"\n        done\n\n        codesign --force --deep --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" --timestamp=none \"${APP_BUNDLE}\"\n    fi\nfi\n\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		EFC48F4630DC514100A9B407 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		EFC48F5730DC514400A9B407 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		EFC48F5830DC514400A9B407 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		EFC48F5A30DC514400A9B407 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = StepViewer/StepViewer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"StepViewer/Preview Content\"";
+				DEVELOPMENT_TEAM = QQ69DYWC4W;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/include/opencascade;
+				"HEADER_SEARCH_PATHS[arch=*]" = /opt/homebrew/include/opencascade;
+				INFOPLIST_FILE = StepViewer/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					/opt/homebrew/Cellar/opencascade/8.0.2/lib,
+				);
+				MACOSX_DEPLOYMENT_TARGET = 11.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = pavel.dolgopolov.StepViewer;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "StepViewer/StepViewer-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				USER_HEADER_SEARCH_PATHS = /opt/homebrew/include/opencascade;
+				"USER_HEADER_SEARCH_PATHS[arch=*]" = /opt/homebrew/include/opencascade;
+			};
+			name = Debug;
+		};
+		EFC48F5B30DC514400A9B407 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = StepViewer/StepViewer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"StepViewer/Preview Content\"";
+				DEVELOPMENT_TEAM = QQ69DYWC4W;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/include/opencascade;
+				INFOPLIST_FILE = StepViewer/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					/opt/homebrew/Cellar/opencascade/8.0.2/lib,
+				);
+				MACOSX_DEPLOYMENT_TARGET = 11.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = pavel.dolgopolov.StepViewer;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "StepViewer/StepViewer-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				USER_HEADER_SEARCH_PATHS = /opt/homebrew/include/opencascade;
+				"USER_HEADER_SEARCH_PATHS[arch=*]" = /opt/homebrew/include/opencascade;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		EFC48F4530DC514100A9B407 /* Build configuration list for PBXProject "StepViewer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EFC48F5730DC514400A9B407 /* Debug */,
+				EFC48F5830DC514400A9B407 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EFC48F5930DC514400A9B407 /* Build configuration list for PBXNativeTarget "StepViewer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EFC48F5A30DC514400A9B407 /* Debug */,
+				EFC48F5B30DC514400A9B407 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EFC48F4230DC514100A9B407 /* Project object */;
+}
