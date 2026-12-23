@@ -1,0 +1,83 @@
+name: Build and Release macOS DMG
+
+on:
+  push:
+    tags:
+      - 'v*' # Запускается автоматически при пуше любого тега вида v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            os: macos-14        # Apple Silicon (M1/M2/M3/M4)
+            brew_prefix: /opt/homebrew
+          - arch: x86_64
+            os: macos-13        # Intel Mac (x86_64)
+            brew_prefix: /usr/local
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenCascade and dylibbundler
+        run: |
+          brew update
+          brew install opencascade dylibbundler
+
+      - name: Build Release App (${{ matrix.arch }})
+        run: |
+          xcodebuild -project StepViewer.xcodeproj \
+                     -scheme StepViewer \
+                     -configuration Release \
+                     -arch ${{ matrix.arch }} \
+                     ONLY_ACTIVE_ARCH=NO \
+                     HEADER_SEARCH_PATHS="${{ matrix.brew_prefix }}/include/opencascade" \
+                     LIBRARY_SEARCH_PATHS="${{ matrix.brew_prefix }}/lib ${{ matrix.brew_prefix }}/opt/opencascade/lib" \
+                     CODE_SIGN_IDENTITY="-" \
+                     CODE_SIGNING_REQUIRED=NO \
+                     -derivedDataPath ./build \
+                     clean build
+
+      - name: Bundle Dylibs and Ad-Hoc Sign
+        run: |
+          APP_BUNDLE="./build/Build/Products/Release/StepViewer.app"
+          EXECUTABLE="${APP_BUNDLE}/Contents/MacOS/StepViewer"
+          FRAMEWORKS_DIR="${APP_BUNDLE}/Contents/Frameworks"
+
+          mkdir -p "${FRAMEWORKS_DIR}"
+          dylibbundler -od -of -b \
+            -x "${EXECUTABLE}" \
+            -d "${FRAMEWORKS_DIR}" \
+            -p "@executable_path/../Frameworks/" \
+            -s "${{ matrix.brew_prefix }}/opt/opencascade/lib" \
+            -s "${{ matrix.brew_prefix }}/lib"
+
+          for dylib in "${FRAMEWORKS_DIR}"/*.dylib; do
+            [ -e "$dylib" ] || continue
+            codesign --force --sign - --timestamp=none "${dylib}"
+          done
+          codesign --force --deep --sign - --timestamp=none "${APP_BUNDLE}"
+
+      - name: Create DMG
+        run: |
+          mkdir -p ./dmg_staging
+          cp -R ./build/Build/Products/Release/StepViewer.app ./dmg_staging/
+          ln -s /Applications ./dmg_staging/Applications
+          hdiutil create -volname "StepViewer" \
+                         -srcfolder ./dmg_staging \
+                         -ov -format UDZO \
+                         "StepViewer-${{ github.ref_name }}-${{ matrix.arch }}.dmg"
+
+      - name: Upload DMG to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: StepViewer-${{ github.ref_name }}-${{ matrix.arch }}.dmg
+
