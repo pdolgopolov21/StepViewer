@@ -17,10 +17,10 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            os: macos-14        # Apple Silicon (M1/M2/M3/M4)
+            os: macos-latest       # Apple Silicon (M1/M2/M3/M4)
             brew_prefix: /opt/homebrew
           - arch: x86_64
-            os: macos-13        # Intel Mac (x86_64)
+            os: macos-15-intel     # Intel Mac (x86_64)
             brew_prefix: /usr/local
 
     steps:
@@ -80,4 +80,3 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: StepViewer-${{ github.ref_name }}-${{ matrix.arch }}.dmg
-
