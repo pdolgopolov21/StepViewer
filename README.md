@@ -105,7 +105,7 @@ If the extension is still not picked up, re-sign the Quick Look extension with i
 ```bash
 # 1. Re-sign the extension with the correct entitlements
 codesign --force --sign - \
-  --entitlements /Users/paveld/Documents/Development/StepViewerSwift/StepViewer/StepViewerQuickLook/StepViewerQuickLook.entitlements \
+  --entitlements ./StepViewerQuickLook/StepViewerQuickLook.entitlements \
   --timestamp=none \
   /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
 
