@@ -26,7 +26,33 @@
 		EFC48FA030DC64E400A9B407 /* libTKG2d.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9B30DC64E400A9B407 /* libTKG2d.8.0.2.dylib */; };
 		EFC48FA230DC64E400A9B407 /* libTKG3d.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9C30DC64E400A9B407 /* libTKG3d.8.0.2.dylib */; };
 		EFC48FA430DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48F9D30DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib */; };
+		EFC48FB730DC9A1900A9B407 /* Quartz.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EFC48FB630DC9A1900A9B407 /* Quartz.framework */; };
+		EFC48FC430DC9A1900A9B407 /* StepViewerQuickLook.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EFC48FB530DC9A1900A9B407 /* StepViewerQuickLook.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		EFC48FC230DC9A1900A9B407 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EFC48F4230DC514100A9B407 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EFC48FB430DC9A1900A9B407;
+			remoteInfo = StepViewerQuickLook;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		EFC48FC930DC9A1900A9B407 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				EFC48FC430DC9A1900A9B407 /* StepViewerQuickLook.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		EFC48F4A30DC514100A9B407 /* StepViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StepViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -49,6 +75,8 @@
 		EFC48F9B30DC64E400A9B407 /* libTKG2d.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKG2d.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKG2d.8.0.2.dylib; sourceTree = "<group>"; };
 		EFC48F9C30DC64E400A9B407 /* libTKG3d.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKG3d.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKG3d.8.0.2.dylib; sourceTree = "<group>"; };
 		EFC48F9D30DC64E400A9B407 /* libTKGeomBase.8.0.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libTKGeomBase.8.0.2.dylib; path = ../../../../../../opt/homebrew/Cellar/opencascade/8.0.2/lib/libTKGeomBase.8.0.2.dylib; sourceTree = "<group>"; };
+		EFC48FB530DC9A1900A9B407 /* StepViewerQuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StepViewerQuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		EFC48FB630DC9A1900A9B407 /* Quartz.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Quartz.framework; path = System/Library/Frameworks/Quartz.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -58,6 +86,25 @@
 				Info.plist,
 			);
 			target = EFC48F4930DC514100A9B407 /* StepViewer */;
+		};
+		EFC48FC830DC9A1900A9B407 /* Exceptions for "StepViewerQuickLook" folder in "StepViewerQuickLook" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = EFC48FB430DC9A1900A9B407 /* StepViewerQuickLook */;
+		};
+		EFC48FCF30DC9A7500A9B407 /* Exceptions for "StepViewer" folder in "StepViewerQuickLook" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				DXFLoader.swift,
+				GCodeLoader.swift,
+				GerberLoader.swift,
+				ModelAnalyzer.swift,
+				OpenCascade.xcconfig,
+				StepLoader.mm,
+			);
+			target = EFC48FB430DC9A1900A9B407 /* StepViewerQuickLook */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -77,8 +124,17 @@
 			exceptions = (
 				EFC48FA830DC6AF800A9B407 /* Exceptions for "StepViewer" folder in "StepViewer" target */,
 				EFC48F7930DC5C7A00A9B407 /* Exceptions for "StepViewer" folder in "Copy Bundle Resources" phase from "StepViewer" target */,
+				EFC48FCF30DC9A7500A9B407 /* Exceptions for "StepViewer" folder in "StepViewerQuickLook" target */,
 			);
 			path = StepViewer;
+			sourceTree = "<group>";
+		};
+		EFC48FB830DC9A1900A9B407 /* StepViewerQuickLook */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				EFC48FC830DC9A1900A9B407 /* Exceptions for "StepViewerQuickLook" folder in "StepViewerQuickLook" target */,
+			);
+			path = StepViewerQuickLook;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -110,6 +166,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EFC48FB230DC9A1900A9B407 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFC48FB730DC9A1900A9B407 /* Quartz.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -117,6 +181,7 @@
 			isa = PBXGroup;
 			children = (
 				EFC48F4C30DC514100A9B407 /* StepViewer */,
+				EFC48FB830DC9A1900A9B407 /* StepViewerQuickLook */,
 				EFC48F5C30DC54F400A9B407 /* Frameworks */,
 				EFC48F4B30DC514100A9B407 /* Products */,
 			);
@@ -126,6 +191,7 @@
 			isa = PBXGroup;
 			children = (
 				EFC48F4A30DC514100A9B407 /* StepViewer.app */,
+				EFC48FB530DC9A1900A9B407 /* StepViewerQuickLook.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,6 +218,7 @@
 				EFC48F6130DC5A5B00A9B407 /* libTKTopAlgo.8.0.2.dylib */,
 				EFC48F6230DC5A5B00A9B407 /* libTKXMesh.8.0.2.dylib */,
 				EFC48F5E30DC5A5B00A9B407 /* libTKXSBase.8.0.2.dylib */,
+				EFC48FB630DC9A1900A9B407 /* Quartz.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -167,10 +234,12 @@
 				EFC48F4730DC514100A9B407 /* Frameworks */,
 				EFC48F4830DC514100A9B407 /* Resources */,
 				EFC48FA630DC689D00A9B407 /* ShellScript */,
+				EFC48FC930DC9A1900A9B407 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				EFC48FC330DC9A1900A9B407 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				EFC48F4C30DC514100A9B407 /* StepViewer */,
@@ -181,6 +250,28 @@
 			productName = StepViewer;
 			productReference = EFC48F4A30DC514100A9B407 /* StepViewer.app */;
 			productType = "com.apple.product-type.application";
+		};
+		EFC48FB430DC9A1900A9B407 /* StepViewerQuickLook */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EFC48FC530DC9A1900A9B407 /* Build configuration list for PBXNativeTarget "StepViewerQuickLook" */;
+			buildPhases = (
+				EFC48FB130DC9A1900A9B407 /* Sources */,
+				EFC48FB230DC9A1900A9B407 /* Frameworks */,
+				EFC48FB330DC9A1900A9B407 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				EFC48FB830DC9A1900A9B407 /* StepViewerQuickLook */,
+			);
+			name = StepViewerQuickLook;
+			packageProductDependencies = (
+			);
+			productName = StepViewerQuickLook;
+			productReference = EFC48FB530DC9A1900A9B407 /* StepViewerQuickLook.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -195,6 +286,9 @@
 					EFC48F4930DC514100A9B407 = {
 						CreatedOnToolsVersion = 16.1;
 						LastSwiftMigration = 1610;
+					};
+					EFC48FB430DC9A1900A9B407 = {
+						CreatedOnToolsVersion = 16.1;
 					};
 				};
 			};
@@ -213,12 +307,20 @@
 			projectRoot = "";
 			targets = (
 				EFC48F4930DC514100A9B407 /* StepViewer */,
+				EFC48FB430DC9A1900A9B407 /* StepViewerQuickLook */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		EFC48F4830DC514100A9B407 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EFC48FB330DC9A1900A9B407 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -256,7 +358,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EFC48FB130DC9A1900A9B407 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		EFC48FC330DC9A1900A9B407 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EFC48FB430DC9A1900A9B407 /* StepViewerQuickLook */;
+			targetProxy = EFC48FC230DC9A1900A9B407 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		EFC48F5730DC514400A9B407 /* Debug */ = {
@@ -379,6 +496,8 @@
 		};
 		EFC48F5A30DC514400A9B407 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = EFC48F4C30DC514100A9B407 /* StepViewer */;
+			baseConfigurationReferenceRelativePath = OpenCascade.xcconfig;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -421,6 +540,8 @@
 		};
 		EFC48F5B30DC514400A9B407 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = EFC48F4C30DC514100A9B407 /* StepViewer */;
+			baseConfigurationReferenceRelativePath = OpenCascade.xcconfig;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -459,6 +580,88 @@
 			};
 			name = Release;
 		};
+		EFC48FC630DC9A1900A9B407 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = EFC48F4C30DC514100A9B407 /* StepViewer */;
+			baseConfigurationReferenceRelativePath = OpenCascade.xcconfig;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = StepViewerQuickLook/StepViewerQuickLook.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QQ69DYWC4W;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/include/opencascade;
+				INFOPLIST_FILE = StepViewerQuickLook/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = StepViewerQuickLook;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/lib,
+					/opt/homebrew/opt/opencascade/lib,
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = pavel.dolgopolov.StepViewer.StepViewerQuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "StepViewer/StepViewer-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				USER_HEADER_SEARCH_PATHS = (
+					/opt/homebrew/lib,
+					/opt/homebrew/opt/opencascade/lib,
+				);
+			};
+			name = Debug;
+		};
+		EFC48FC730DC9A1900A9B407 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = EFC48F4C30DC514100A9B407 /* StepViewer */;
+			baseConfigurationReferenceRelativePath = OpenCascade.xcconfig;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = StepViewerQuickLook/StepViewerQuickLook.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QQ69DYWC4W;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = /opt/homebrew/include/opencascade;
+				"HEADER_SEARCH_PATHS[arch=*]" = "";
+				INFOPLIST_FILE = StepViewerQuickLook/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = StepViewerQuickLook;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					/opt/homebrew/lib,
+					/opt/homebrew/opt/opencascade/lib,
+				);
+				"LIBRARY_SEARCH_PATHS[arch=*]" = "";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = pavel.dolgopolov.StepViewer.StepViewerQuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "StepViewer/StepViewer-Bridging-Header.h";
+				"SWIFT_OBJC_BRIDGING_HEADER[arch=*]" = "";
+				SWIFT_VERSION = 5.0;
+				USER_HEADER_SEARCH_PATHS = (
+					/opt/homebrew/lib,
+					/opt/homebrew/opt/opencascade/lib,
+				);
+				"USER_HEADER_SEARCH_PATHS[arch=*]" = "";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -476,6 +679,15 @@
 			buildConfigurations = (
 				EFC48F5A30DC514400A9B407 /* Debug */,
 				EFC48F5B30DC514400A9B407 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EFC48FC530DC9A1900A9B407 /* Build configuration list for PBXNativeTarget "StepViewerQuickLook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EFC48FC630DC9A1900A9B407 /* Debug */,
+				EFC48FC730DC9A1900A9B407 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

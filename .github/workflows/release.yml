@@ -3,7 +3,7 @@ name: Build and Release macOS DMG
 on:
   push:
     tags:
-      - 'v*' # Запускается автоматически при пуше любого тега вида v1.0.0
+      - 'v*' 
 
 permissions:
   contents: write
@@ -38,6 +38,7 @@ jobs:
                      -scheme StepViewer \
                      -configuration Release \
                      -arch ${{ matrix.arch }} \
+                     MACOSX_DEPLOYMENT_TARGET=11.0 \
                      ONLY_ACTIVE_ARCH=NO \
                      HEADER_SEARCH_PATHS="${{ matrix.brew_prefix }}/include/opencascade" \
                      LIBRARY_SEARCH_PATHS="${{ matrix.brew_prefix }}/lib ${{ matrix.brew_prefix }}/opt/opencascade/lib" \
@@ -49,18 +50,36 @@ jobs:
       - name: Bundle Dylibs and Ad-Hoc Sign
         run: |
           APP_BUNDLE="./build/Build/Products/Release/StepViewer.app"
-          EXECUTABLE="${APP_BUNDLE}/Contents/MacOS/StepViewer"
-          FRAMEWORKS_DIR="${APP_BUNDLE}/Contents/Frameworks"
+          EXT_BUNDLE="${APP_BUNDLE}/Contents/PlugIns/StepViewerQuickLook.appex"
 
-          mkdir -p "${FRAMEWORKS_DIR}"
+          # 1. Упаковываем библиотеки OpenCascade в основное приложение
+          mkdir -p "${APP_BUNDLE}/Contents/Frameworks"
           dylibbundler -od -of -b \
-            -x "${EXECUTABLE}" \
-            -d "${FRAMEWORKS_DIR}" \
+            -x "${APP_BUNDLE}/Contents/MacOS/StepViewer" \
+            -d "${APP_BUNDLE}/Contents/Frameworks" \
             -p "@executable_path/../Frameworks/" \
             -s "${{ matrix.brew_prefix }}/opt/opencascade/lib" \
             -s "${{ matrix.brew_prefix }}/lib"
 
-          for dylib in "${FRAMEWORKS_DIR}"/*.dylib; do
+          # 2. Упаковываем библиотеки OpenCascade в расширение Quick Look
+          if [ -d "${EXT_BUNDLE}" ]; then
+            mkdir -p "${EXT_BUNDLE}/Contents/Frameworks"
+            dylibbundler -od -of -b \
+              -x "${EXT_BUNDLE}/Contents/MacOS/StepViewerQuickLook" \
+              -d "${EXT_BUNDLE}/Contents/Frameworks" \
+              -p "@executable_path/../Frameworks/" \
+              -s "${{ matrix.brew_prefix }}/opt/opencascade/lib" \
+              -s "${{ matrix.brew_prefix }}/lib"
+
+            for dylib in "${EXT_BUNDLE}/Contents/Frameworks"/*.dylib; do
+              [ -e "$dylib" ] || continue
+              codesign --force --sign - --timestamp=none "${dylib}"
+            done
+            codesign --force --deep --sign - --timestamp=none "${EXT_BUNDLE}"
+          fi
+
+          # 3. Подписываем библиотеки и бандл основного приложения
+          for dylib in "${APP_BUNDLE}/Contents/Frameworks"/*.dylib; do
             [ -e "$dylib" ] || continue
             codesign --force --sign - --timestamp=none "${dylib}"
           done

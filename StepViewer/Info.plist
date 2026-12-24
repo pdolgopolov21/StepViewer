@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
 <plist version="1.0">
 <dict>
 	<key>CFBundleDocumentTypes</key>
@@ -53,6 +53,64 @@
 				<string>public.geometry-definition-format</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>G-code Toolpath</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>gcode</string>
+				<string>nc</string>
+				<string>tap</string>
+			</array>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.paveld.gcode</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>AutoCAD DXF Drawing</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>dxf</string>
+			</array>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.paveld.dxf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Gerber PCB / Excellon Drill File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>gbr</string>
+				<string>ger</string>
+				<string>gtl</string>
+				<string>gbl</string>
+				<string>gts</string>
+				<string>gbs</string>
+				<string>gto</string>
+				<string>gbo</string>
+				<string>drl</string>
+			</array>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.paveld.gerber</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
@@ -72,6 +130,70 @@
 				<array>
 					<string>step</string>
 					<string>stp</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.paveld.gcode</string>
+			<key>UTTypeDescription</key>
+			<string>G-code Toolpath</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+				<string>public.text</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>gcode</string>
+					<string>nc</string>
+					<string>tap</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.paveld.dxf</string>
+			<key>UTTypeDescription</key>
+			<string>AutoCAD DXF Drawing</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>dxf</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.paveld.gerber</string>
+			<key>UTTypeDescription</key>
+			<string>Gerber PCB / Excellon Drill File</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>gbr</string>
+					<string>ger</string>
+					<string>gtl</string>
+					<string>gbl</string>
+					<string>gts</string>
+					<string>gbs</string>
+					<string>gto</string>
+					<string>gbo</string>
+					<string>drl</string>
 				</array>
 			</dict>
 		</dict>

@@ -1,9 +1,4 @@
-//
-//  ModelAnalyzer.swift
-//  StepViewer
-//
-//  Created by Pavel Dolgopolov on 24.12.2026.
-//
+      
 
 import Foundation
 import SceneKit
@@ -32,10 +27,13 @@ struct ModelStats {
 enum ModelAnalyzer {
     static func loadNode(from url: URL) -> SCNNode? {
         let ext = url.pathExtension.lowercased()
-        if ext == "step" || ext == "stp" {
+        switch ext {
+        case "step", "stp":
             return StepLoader.loadStepFile(atPath: url.path)
-        } else if ext == "stl" || ext == "obj" {
+
+        case "stl", "obj":
             let asset = MDLAsset(url: url)
+            guard asset.count > 0 else { return nil }
             asset.loadTextures()
             let node = SCNNode(mdlObject: asset.object(at: 0))
             node.enumerateChildNodes { child, _ in
@@ -47,9 +45,21 @@ enum ModelAnalyzer {
                 }
             }
             return node
+
+        case "gcode", "nc", "tap":
+            return GCodeLoader.load(from: url)
+
+        case "dxf":
+            return DXFLoader.load(from: url)
+
+        case "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl":
+            return GerberLoader.load(from: url)
+
+        default:
+            return nil
         }
-        return nil
     }
+
 
     static func computeWorldBounds(for node: SCNNode) -> (min: SCNVector3, max: SCNVector3) {
         var minX = CGFloat.greatestFiniteMagnitude

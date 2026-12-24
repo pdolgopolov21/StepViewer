@@ -16,12 +16,18 @@ struct ContentView: View {
 
     private let darkGridBackgroundColor = NSColor(red: 0.18, green: 0.19, blue: 0.22, alpha: 1.0)
 
-    private let supportedTypes: [UTType] = [
-        UTType(filenameExtension: "step")!,
-        UTType(filenameExtension: "stp")!,
-        UTType(filenameExtension: "stl")!,
-        UTType(filenameExtension: "obj")!
+    private let supportedExtensions = [
+        "step", "stp",
+        "stl", "obj",
+        "gcode", "nc", "tap",
+        "dxf",
+        "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl"
     ]
+
+    private var supportedTypes: [UTType] {
+        supportedExtensions.compactMap { UTType(filenameExtension: $0) }
+    }
+
 
     var body: some View {
         ZStack {
@@ -29,9 +35,7 @@ struct ContentView: View {
                 scene: scene,
                 options: [.allowsCameraControl, .autoenablesDefaultLighting]
             )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            // Приветственная надпись, если окно пустое и сетка выключена
+            .frame(maxWidth: .infinity, maxHeight: .infinity) 
             if !hasLoadedModel && !showDarkGrid {
                 VStack(spacing: 12) {
                     Image(systemName: "cube.transparent")
@@ -42,7 +46,8 @@ struct ContentView: View {
                         .font(.title2)
                         .fontWeight(.semibold)
 
-                    Text("Supported formats: STEP (.step, .stp), STL (.stl), and OBJ (.obj).")
+                    Text("Supported formats: STEP (.step, .stp), STL, OBJ, G-code (.gcode, .nc), DXF, and Gerber (.gbr, .drl).")
+
                         .font(.body)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
@@ -62,9 +67,7 @@ struct ContentView: View {
                 )
                 .padding(32)
                 .allowsHitTesting(false)
-            }
-
-            // Панель информации о модели в левом нижнем углу (Cmd + I)
+            } 
             if hasLoadedModel && showModelInfo, let stats = modelStats {
                 let infoText = stats.formattedDescription
 
@@ -78,9 +81,7 @@ struct ContentView: View {
                                     .fontWeight(.semibold)
                                     .foregroundColor(.primary)
 
-                                Spacer()
-
-                                // Кнопка быстрого копирования в буфер обмена
+                                Spacer() 
                                 Button(action: {
                                     NSPasteboard.general.clearContents()
                                     NSPasteboard.general.setString(infoText, forType: .string)
@@ -124,9 +125,7 @@ struct ContentView: View {
                     }
                 }
                 .padding(16)
-            }
-
-            // Подсветка рамки при перетаскивании файла
+            } 
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(Color.accentColor, lineWidth: 4)
@@ -163,7 +162,7 @@ struct ContentView: View {
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
                 guard let url = url else { return }
                 let ext = url.pathExtension.lowercased()
-                if ["step", "stp", "stl", "obj"].contains(ext) {
+                if supportedExtensions.contains(ext) {
                     DispatchQueue.main.async {
                         loadModel(from: url, isSecurityScoped: false)
                     }
@@ -171,6 +170,8 @@ struct ContentView: View {
             }
             return true
         }
+
+
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: supportedTypes,
@@ -228,9 +229,7 @@ struct ContentView: View {
             if isSecurityScoped {
                 url.stopAccessingSecurityScopedResource()
             }
-        }
-
-        // Загружаем модель через общий модуль ModelAnalyzer
+        } 
         guard let modelNode = ModelAnalyzer.loadNode(from: url) else {
             windowTitle = "Failed to load: \(url.lastPathComponent)"
             return
@@ -242,9 +241,7 @@ struct ContentView: View {
     }
 
     private func setupScene(with modelNode: SCNNode) {
-        let newScene = SCNScene()
-
-        // Используем ModelAnalyzer для расчёта границ и статистики
+        let newScene = SCNScene() 
         let (minVec, maxVec) = ModelAnalyzer.computeWorldBounds(for: modelNode)
         let stats = ModelAnalyzer.calculateStats(for: modelNode)
         self.modelStats = stats
