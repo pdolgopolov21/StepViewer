@@ -32,7 +32,7 @@ brew install --cask stepviewer
 
 ### Option 2: Download DMG Release
 
-1. Download the latest `.dmg` for **Apple Silicon (`arm64`)** or **Intel (`x86_64`)** from the [Releases](https://github.com) page.
+1. Download the latest `.dmg` for **Apple Silicon (`arm64`)** or **Intel (`x86_64`)** from the [Releases](https://github.com/pdolgopolov21/StepViewer/releases) page.
 2. Drag `StepViewer.app` to your `/Applications` folder and launch it once.
 3. If macOS Gatekeeper warns about an unidentified developer, right-click `StepViewer.app` → **Open**, or run:
    ```bash
@@ -68,7 +68,7 @@ stepviewer /path/to/part.step
    ```
 2. **Clone and open in Xcode:**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/pdolgopolov21/StepViewer.git
    cd StepViewer
    open StepViewer.xcodeproj
    ```
