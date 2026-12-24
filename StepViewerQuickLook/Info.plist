@@ -11,8 +11,8 @@
 			<key>QLSupportedContentTypes</key>
 			<array>
 				<string>public.step</string>
-				<string>public.standard-tesselated-geometry-format</string>
-				<string>public.geometry-definition-format</string>
+				<string>com.shapr3d.step</string>
+				<string>com.autodesk.step</string>
 				<string>com.paveld.gcode</string>
 				<string>com.paveld.dxf</string>
 				<string>com.paveld.gerber</string>
