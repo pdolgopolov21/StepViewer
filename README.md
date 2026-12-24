@@ -66,7 +66,14 @@ stepviewer /path/to/part.step
 2. Press `⌘R` to build and run in **Debug** mode.
 
 ### 3. Standalone Release Build & Quick Look Registration (CLI)
-To build a standalone portable `StepViewer.app` (with OpenCascade `.dylib` dependencies bundled into both the main app and the Quick Look extension), re-sign it, and register the Quick Look plugin in macOS, run the following commands from the repository root:
+
+Before compiling the project, you **must** install the **OpenCascade** CAD kernel (and `dylibbundler` for standalone Release builds) via [Homebrew](https://brew.sh):
+
+```bash
+brew install opencascade dylibbundler
+```
+
+Then, to build a standalone portable `StepViewer.app` (with OpenCascade `.dylib` dependencies bundled into both the main app and the Quick Look extension), re-sign it, and register the Quick Look plugin in macOS, run the following commands from the repository root:
 
 ```bash
 # 1. Build Release binary (use -arch x86_64 and /usr/local/... paths on Intel Macs)
@@ -79,7 +86,7 @@ xcodebuild -project StepViewer.xcodeproj \
            ONLY_ACTIVE_ARCH=NO \
            -derivedDataPath ./build \
            clean build
-
+```
 APP_BUNDLE="./build/Build/Products/Release/StepViewer.app"
 EXT_BUNDLE="\${APP_BUNDLE}/Contents/PlugIns/StepViewerQuickLook.appex"
 
