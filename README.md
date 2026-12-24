@@ -61,20 +61,50 @@ stepviewer /path/to/part.step
 - Xcode 15.0 or later
 - [Homebrew](https://brew.sh)
 
-### Steps
-1. **Install dependencies:**
-   ```bash
-   brew install opencascade dylibbundler
-   ```
-2. **Clone and open in Xcode:**
-   ```bash
-   git clone https://github.com/pdolgopolov21/StepViewer.git
-   cd StepViewer
-   open StepViewer.xcodeproj
-   ```
-3. **Build:**
-   - Press `⌘R` to build and run in Debug mode.
-   - To build a standalone portable bundle (with OpenCascade `.dylib` dependencies bundled into both `StepViewer.app` and `StepViewerQuickLook.appex`), build using the **Release** configuration (`Product → Archive` or `xcodebuild -configuration Release`).
+### 2. Development Build (Xcode)
+1. Open `StepViewer.xcodeproj` in Xcode.
+2. Press `⌘R` to build and run in **Debug** mode.
+
+### 3. Standalone Release Build & Quick Look Registration (CLI)
+To build a standalone portable `StepViewer.app` (with OpenCascade `.dylib` dependencies bundled into both the main app and the Quick Look extension), re-sign it, and register the Quick Look plugin in macOS, run the following commands from the repository root:
+
+```bash
+# 1. Build Release binary (use -arch x86_64 and /usr/local/... paths on Intel Macs)
+xcodebuild -project StepViewer.xcodeproj \
+           -scheme StepViewer \
+           -configuration Release \
+           -xcconfig StepViewer/OpenCascade.xcconfig \
+           -arch arm64 \
+           MACOSX_DEPLOYMENT_TARGET=11.0 \
+           ONLY_ACTIVE_ARCH=NO \
+           -derivedDataPath ./build \
+           clean build
+
+APP_BUNDLE="./build/Build/Products/Release/StepViewer.app"
+EXT_BUNDLE="\${APP_BUNDLE}/Contents/PlugIns/StepViewerQuickLook.appex"
+
+# 2. Bundle OpenCascade dynamic libraries into the Quick Look extension
+mkdir -p "\${EXT_BUNDLE}/Contents/Frameworks"
+dylibbundler -od -of -b \
+  -x "\${EXT_BUNDLE}/Contents/MacOS/StepViewerQuickLook" \
+  -d "\${EXT_BUNDLE}/Contents/Frameworks" \
+  -p "@executable_path/../Frameworks/" \
+  -s "/opt/homebrew/opt/opencascade/lib" \
+  -s "/opt/homebrew/lib"
+
+# 3. Re-sign all bundled dylibs, the Quick Look extension, and the main app bundle
+find "\${APP_BUNDLE}" -name "*.dylib" -exec codesign --force --sign - --timestamp=none {} \;
+codesign --force --sign - --entitlements StepViewerQuickLook/StepViewerQuickLook.entitlements --timestamp=none "\${EXT_BUNDLE}"
+codesign --force --sign - --timestamp=none "\${APP_BUNDLE}"
+
+# 4. Install to /Applications and activate the Quick Look extension
+rm -rf /Applications/StepViewer.app
+cp -R "\${APP_BUNDLE}" /Applications/
+pluginkit -a /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
+pluginkit -e use -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
+qlmanage -r
+qlmanage -r cache
+```
 
 ## License
 
