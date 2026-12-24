@@ -98,36 +98,34 @@ The script automatically:
 - re-signs all bundled dylibs, the Quick Look extension, and the main app bundle,
 - produces `StepViewer-v<version>-<arch>.dmg` in the repository root.
 
-### Quick Look registration
+**Option 3: Re-sign the extension and reset Quick Look (if Option 1/2 do not work)**
 
-After installing `StepViewer.app` to `/Applications`, macOS normally registers the embedded Quick Look extension automatically on first launch. However, **registration may not always succeed**, especially on recent macOS versions or with ad-hoc signed builds. If pressing Space on a `.step`, `.stp`, `.gcode`, `.dxf`, or `.gbr` file in Finder does not show a preview, enable the extension manually.
-
-**Option 1: Enable in System Settings**
-
-1. Open **System Settings → General → Login Items & Extensions**.
-2. Scroll down to **Extensions** and click the **ⓘ** button next to **Quick Look**.
-3. Find **StepViewerQuickLook** in the list and toggle it on.
-
-**Option 2: Register from the terminal**
+If the extension is still not picked up, re-sign the Quick Look extension with its sandbox entitlements, re-sign the bundled dylibs inside it, and reset the Quick Look/PlugInKit caches. Run the following commands one after another (from any directory):
 
 ```bash
-pluginkit -a /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
+# 1. Re-sign the extension with the correct entitlements
+codesign --force --sign - \
+  --entitlements /Users/paveld/Documents/Development/StepViewerSwift/StepViewer/StepViewerQuickLook/StepViewerQuickLook.entitlements \
+  --timestamp=none \
+  /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
+
+# 2. Re-sign all dylibs inside the extension
+find /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex -name "*.dylib" -print0 | \
+  xargs -0 -n1 codesign --force --sign - --timestamp=none
+
+# 3. Verify that the sandbox entitlement is present
+codesign -d --entitlements :- /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex 2>&1
+
+# 4. Re-register the extension and reset Quick Look caches
 pluginkit -e use -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
 qlmanage -r
 qlmanage -r cache
-killall Finder
+killall -9 quicklookd com.apple.quicklook.ThumbnailsAgent pkd 2>/dev/null
 ```
 
-If the extension still does not appear or does not work, reset the PlugInKit and Quick Look caches:
+> Replace the path in step 1 with the actual location of `StepViewerQuickLook.entitlements` in your checkout (for example, `$PWD/StepViewerQuickLook/StepViewerQuickLook.entitlements` if you are in the repository root).
 
-```bash
-killall -9 pkd quicklookd 2>/dev/null
-qlmanage -r
-qlmanage -r cache
-killall Finder
-```
-
-You can verify that the extension is registered with:
+After step 4, wait a few seconds and press Space on a `.step` file in Finder. You can verify registration with:
 
 ```bash
 pluginkit -m -A -D -v -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
@@ -135,4 +133,4 @@ pluginkit -m -A -D -v -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
 
 A line starting with `+` and the path to `StepViewerQuickLook.appex` means the extension is active.
 
-> **Note:** Ad-hoc signed builds (signed with `--sign -`, without an Apple Developer ID) may be rejected by Gatekeeper or removed from the PlugInKit registry by macOS. If the extension disappears after a while, re-run the registration commands above, or build and sign the app with a Developer ID certificate and notarize it for reliable distribution.
+> **Note:** Ad-hoc signed builds (signed with `--sign -`, without an Apple Developer ID) may be rejected by Gatekeeper or removed from the PlugInKit registry by macOS. If the extension disappears after a while, re-run the commands above, or build and sign the app with a Developer ID certificate and notarize it for reliable distribution.
