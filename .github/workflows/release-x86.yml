@@ -1,0 +1,56 @@
+name: Build x86_64 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.0)'
+        required: true
+        default: 'v1.2.0'
+
+jobs:
+  build-x86:
+    runs-on: macos-13 # Intel x86_64 runner
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenCascade & dylibbundler
+        run: |
+          brew install opencascade dylibbundler
+
+      - name: Build x86_64 Release
+        run: |
+          xcodebuild -project StepViewer.xcodeproj \
+                     -scheme StepViewer \
+                     -configuration Release \
+                     -xcconfig StepViewer/OpenCascade.xcconfig \
+                     -arch x86_64 \
+                     MACOSX_DEPLOYMENT_TARGET=11.0 \
+                     ONLY_ACTIVE_ARCH=NO \
+                     -derivedDataPath ./build \
+                     clean build
+
+      - name: Bundle dylibs and re-sign
+        run: |
+          APP_BUNDLE="./build/Build/Products/Release/StepViewer.app"
+          EXT_BUNDLE="${APP_BUNDLE}/Contents/PlugIns/StepViewerQuickLook.appex"
+          mkdir -p "${EXT_BUNDLE}/Contents/Frameworks"
+          dylibbundler -od -of -b \
+            -x "${EXT_BUNDLE}/Contents/MacOS/StepViewerQuickLook" \
+            -d "${EXT_BUNDLE}/Contents/Frameworks" \
+            -p "@executable_path/../Frameworks/" \
+            -s "/usr/local/opt/opencascade/lib" \
+            -s "/usr/local/lib"
+          find "${APP_BUNDLE}" -name "*.dylib" -exec codesign --force --sign - --timestamp=none {} \;
+          codesign --force --sign - --entitlements StepViewerQuickLook/StepViewerQuickLook.entitlements --timestamp=none "${EXT_BUNDLE}"
+          codesign --force --sign - --timestamp=none "${APP_BUNDLE}"
+
+      - name: Package DMG and Upload to Release
+        run: |
+          mkdir -p dmg_staging
+          cp -R ./build/Build/Products/Release/StepViewer.app dmg_staging/
+          ln -s /Applications dmg_staging/Applications
+          hdiutil create -volname "StepViewer" -srcfolder dmg_staging -ov -format UDZO StepViewer-${{ github.event.inputs.tag }}-x86_64.dmg
+          gh release upload ${{ github.event.inputs.tag }} StepViewer-${{ github.event.inputs.tag }}-x86_64.dmg --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

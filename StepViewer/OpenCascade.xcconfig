@@ -6,10 +6,20 @@
 //
 
 // Configuration settings file format documentation can be found at:
-// https://help.apple.com/xcode/#/dev745c5c974
+// https://apple.com
 
-HEADER_SEARCH_PATHS = $(inherited) /opt/homebrew/include/opencascade /usr/local/include/opencascade
-LIBRARY_SEARCH_PATHS = $(inherited) /opt/homebrew/lib /opt/homebrew/opt/opencascade/lib /usr/local/lib /usr/local/opt/opencascade/lib
+// arm64 использует Homebrew (/opt/homebrew), x86_64 — локальный vendor
+OCCT_ROOT[arch=arm64] = /opt/homebrew/opt/opencascade
+OCCT_ROOT[arch=x86_64] = $(SRCROOT)/vendor/occt-x86_64
+
+// Header search paths
+HEADER_SEARCH_PATHS = $(inherited) "$(OCCT_ROOT)/include/opencascade" "$(OCCT_ROOT)/include"
+
+// Library search paths
+LIBRARY_SEARCH_PATHS = $(inherited) "$(OCCT_ROOT)/lib"
+
+// OpenCascade linked libraries
 OTHER_LDFLAGS = $(inherited) -lTKernel -lTKMath -lTKBRep -lTKTopAlgo -lTKMesh -lTKXSBase -lTKDESTEP -lTKDE -lTKXCAF -lTKLCAF -lTKCAF -lTKCDF -lTKG2d -lTKG3d -lTKGeomBase -lTKGeomAlgo
-SWIFT_OBJC_BRIDGING_HEADER = StepViewer/StepViewer-Bridging-Header.h
 
+// Objective-C / C++ Bridging Header
+SWIFT_OBJC_BRIDGING_HEADER = StepViewer/StepViewer-Bridging-Header.h
