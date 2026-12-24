@@ -11,3 +11,5 @@
 HEADER_SEARCH_PATHS = $(inherited) /opt/homebrew/include/opencascade /usr/local/include/opencascade
 LIBRARY_SEARCH_PATHS = $(inherited) /opt/homebrew/lib /opt/homebrew/opt/opencascade/lib /usr/local/lib /usr/local/opt/opencascade/lib
 OTHER_LDFLAGS = $(inherited) -lTKernel -lTKMath -lTKBRep -lTKTopAlgo -lTKMesh -lTKXSBase -lTKDESTEP -lTKDE -lTKXCAF -lTKLCAF -lTKCAF -lTKCDF -lTKG2d -lTKG3d -lTKGeomBase -lTKGeomAlgo
+SWIFT_OBJC_BRIDGING_HEADER = StepViewer/StepViewer-Bridging-Header.h
+

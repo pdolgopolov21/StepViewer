@@ -40,8 +40,6 @@ jobs:
                      -arch ${{ matrix.arch }} \
                      MACOSX_DEPLOYMENT_TARGET=11.0 \
                      ONLY_ACTIVE_ARCH=NO \
-                     HEADER_SEARCH_PATHS="${{ matrix.brew_prefix }}/include/opencascade" \
-                     LIBRARY_SEARCH_PATHS="${{ matrix.brew_prefix }}/lib ${{ matrix.brew_prefix }}/opt/opencascade/lib" \
                      CODE_SIGN_IDENTITY="-" \
                      CODE_SIGNING_REQUIRED=NO \
                      -derivedDataPath ./build \
