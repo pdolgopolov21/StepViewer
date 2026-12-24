@@ -62,18 +62,21 @@ stepviewer /path/to/part.step
 - [Homebrew](https://brew.sh)
 
 ### 2. Development Build (Xcode)
+
 1. Before compiling the project, install the **OpenCascade** CAD kernel and `dylibbundler` via [Homebrew](https://brew.sh):
-```bash
-brew install opencascade dylibbundler```
-1. Open `StepViewer.xcodeproj` in Xcode.
-2. Press `⌘R` to build and run in **Debug** mode.
+
+   ```bash
+   brew install opencascade dylibbundler
+   ```
+
+2. Open `StepViewer.xcodeproj` in Xcode.
+3. Press `⌘R` to build and run in **Debug** mode.
 
 ### 3. Standalone Release Build & Quick Look Registration (CLI)
 
+From the repository root, make the build script executable and run it with the desired target architecture:
+
 ```bash
-
-Then, from the repository root, make the build script executable and run it with the desired target architecture:
-
 chmod +x build.sh
 
 # Apple Silicon (arm64)
@@ -86,23 +89,22 @@ chmod +x build.sh
 ./build.sh both
 
 # Both architectures and upload DMGs to GitHub Release
-./build.sh both --upload```
+./build.sh both --upload
+```
 
 The script automatically:
 
-installs or builds the required OpenCascade libraries for the requested architecture (arm64 via Homebrew, x86_64 from source into vendor/occt-x86_64),
+- installs or builds the required OpenCascade libraries for the requested architecture (`arm64` via Homebrew, `x86_64` from source into `vendor/occt-x86_64`),
+- builds `StepViewer.app` with `xcodebuild`,
+- bundles all OpenCascade `.dylib` dependencies into both the main app and the Quick Look extension,
+- re-signs all bundled dylibs, the Quick Look extension, and the main app bundle,
+- produces `StepViewer-v<version>-<arch>.dmg` in the repository root.
 
-builds StepViewer.app with xcodebuild,
+To register the Quick Look extension after installing the app to `/Applications`, run:
 
-bundles all OpenCascade .dylib dependencies into both the main app and the Quick Look extension,
-
-re-signs all bundled dylibs, the Quick Look extension, and the main app bundle,
-
-produces StepViewer-v<version>-<arch>.dmg in the repository root.
-
-To register the Quick Look extension after installing the app to /Applications, run:
 ```bash
 pluginkit -a /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
 pluginkit -e use -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
 qlmanage -r
-qlmanage -r cache```
+qlmanage -r cache
+```
