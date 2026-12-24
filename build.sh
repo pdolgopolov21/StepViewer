@@ -6,7 +6,15 @@
 #   ./build.sh both             # both architectures
 #   ./build.sh arm64 --upload   # + upload DMG to GitHub Release
 #   ./build.sh both --upload
+#   ./build.sh arm64 --register      # локальная сборка + регистрация
 set -euo pipefail
+
+TARGETS="${1:-both}"
+UPLOAD=0
+REGISTER=1   # 1 = register Quick Look after build (local install), 0 = skip (DMG for distribution)
+[[ "${2:-}" == "--upload" ]] && UPLOAD=1
+[[ "${2:-}" == "--no-register" ]] && REGISTER=0
+[[ "${3:-}" == "--no-register" ]] && REGISTER=0
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
@@ -164,24 +172,59 @@ bundle_dylibs() {
 }
 
 # ---------- Code signing ----------
+
+# ---------- Register Quick Look (local install only) ----------
+register_quicklook() {
+  local app="$1"
+  local ext="$app/Contents/PlugIns/StepViewerQuickLook.appex"
+
+  if [[ "$REGISTER" != "1" ]]; then
+    log "Skipping Quick Look registration (--no-register)"
+    return
+  fi
+
+  log "Registering Quick Look extension..."
+  pluginkit -a "$ext" 2>/dev/null || true
+  pluginkit -e use -i pavel.dolgopolov.StepViewer.StepViewerQuickLook 2>/dev/null || true
+  qlmanage -r >/dev/null 2>&1 || true
+  qlmanage -r cache >/dev/null 2>&1 || true
+
+  log "Quick Look extension registered"
+}
+
 sign_app() {
   local app="$1"
   local ext="$app/Contents/PlugIns/StepViewerQuickLook.appex"
+
+  local ql_entitlements="$ROOT/StepViewerQuickLook/StepViewerQuickLook.entitlements"
+  local app_entitlements="$ROOT/StepViewer/StepViewer.entitlements"
+
+  [[ -f "$ql_entitlements" ]] || die "QL entitlements not found: $ql_entitlements"
+  [[ -f "$app_entitlements" ]] || die "App entitlements not found: $app_entitlements"
 
   log "Signing dylibs..."
   find "$app" -name "*.dylib" -print0 | \
     xargs -0 -n1 codesign --force --sign - --timestamp=none
 
-  log "Signing Quick Look extension..."
+  log "Signing Quick Look extension (with sandbox)..."
   codesign --force --sign - \
-    --entitlements "$ROOT/StepViewerQuickLook/StepViewerQuickLook.entitlements" \
-    --timestamp=none "$ext"
+    --entitlements "$ql_entitlements" \
+    --timestamp=none \
+    "$ext"
 
-  log "Signing app..."
-  codesign --force --sign - --timestamp=none "$app"
+  log "Signing main app..."
+  codesign --force --sign - \
+    --entitlements "$app_entitlements" \
+    --timestamp=none \
+    "$app"
 
   codesign --verify --strict --verbose=2 "$app"
-  log "Signature verified"
+
+  log "Verifying extension entitlements..."
+  codesign -d --entitlements - --xml "$ext" | grep -q "com.apple.security.app-sandbox" \
+    || die "Extension is missing app-sandbox entitlement"
+
+  log "Signature verified, sandbox present"
 }
 
 # ---------- DMG ----------
@@ -231,6 +274,8 @@ run_one() {
   app="$(build_arch "$arch" | tail -n1)"
   bundle_dylibs "$arch" "$app"
   sign_app "$app"
+  register_quicklook "$app"
+
   local dmg
   dmg="$(make_dmg "$arch" "$app" | tail -n1)"
   log "Done: $dmg"

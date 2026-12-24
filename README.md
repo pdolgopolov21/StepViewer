@@ -85,11 +85,9 @@ chmod +x build.sh
 # Intel (x86_64) — builds OCCT from source on first run
 ./build.sh x86_64
 
-# Both architectures
-./build.sh both
+# Both architectures and registration plugin
+./build.sh both --register
 
-# Both architectures and upload DMGs to GitHub Release
-./build.sh both --upload
 ```
 
 The script automatically:
@@ -100,11 +98,41 @@ The script automatically:
 - re-signs all bundled dylibs, the Quick Look extension, and the main app bundle,
 - produces `StepViewer-v<version>-<arch>.dmg` in the repository root.
 
-To register the Quick Look extension after installing the app to `/Applications`, run:
+### Quick Look registration
+
+After installing `StepViewer.app` to `/Applications`, macOS normally registers the embedded Quick Look extension automatically on first launch. However, **registration may not always succeed**, especially on recent macOS versions or with ad-hoc signed builds. If pressing Space on a `.step`, `.stp`, `.gcode`, `.dxf`, or `.gbr` file in Finder does not show a preview, enable the extension manually.
+
+**Option 1: Enable in System Settings**
+
+1. Open **System Settings → General → Login Items & Extensions**.
+2. Scroll down to **Extensions** and click the **ⓘ** button next to **Quick Look**.
+3. Find **StepViewerQuickLook** in the list and toggle it on.
+
+**Option 2: Register from the terminal**
 
 ```bash
 pluginkit -a /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
 pluginkit -e use -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
 qlmanage -r
 qlmanage -r cache
+killall Finder
 ```
+
+If the extension still does not appear or does not work, reset the PlugInKit and Quick Look caches:
+
+```bash
+killall -9 pkd quicklookd 2>/dev/null
+qlmanage -r
+qlmanage -r cache
+killall Finder
+```
+
+You can verify that the extension is registered with:
+
+```bash
+pluginkit -m -A -D -v -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
+```
+
+A line starting with `+` and the path to `StepViewerQuickLook.appex` means the extension is active.
+
+> **Note:** Ad-hoc signed builds (signed with `--sign -`, without an Apple Developer ID) may be rejected by Gatekeeper or removed from the PlugInKit registry by macOS. If the extension disappears after a while, re-run the registration commands above, or build and sign the app with a Developer ID certificate and notarize it for reliable distribution.
