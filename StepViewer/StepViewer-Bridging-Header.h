@@ -8,8 +8,6 @@
 #ifndef StepViewer_Bridging_Header_h
 #define StepViewer_Bridging_Header_h
 
-
 #import "StepLoader.h"
 
-
-#endif /* StepViewer_Bridging_Header_h */
+#endif 

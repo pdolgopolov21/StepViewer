@@ -8,6 +8,13 @@
 		<dict>
 			<key>QLIsDataBasedPreview</key>
 			<false/>
+			
+			<key>QLPreviewWidth</key>
+<integer>800</integer>
+<key>QLPreviewHeight</key>
+<integer>600</integer>
+
+
 			<key>QLSupportedContentTypes</key>
 			<array>
 				<string>public.step</string>

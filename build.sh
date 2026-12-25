@@ -6,7 +6,7 @@
 #   ./build.sh both             # both architectures
 #   ./build.sh arm64 --upload   # + upload DMG to GitHub Release
 #   ./build.sh both --upload
-#   ./build.sh arm64 --register      # локальная сборка + регистрация
+#   ./build.sh arm64 --register      # local build 
 set -euo pipefail
 
 TARGETS="${1:-both}"
@@ -18,10 +18,6 @@ REGISTER=1   # 1 = register Quick Look after build (local install), 0 = skip (DM
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
-
-TARGETS="${1:-both}"
-UPLOAD=0
-[[ "${2:-}" == "--upload" ]] && UPLOAD=1
 
 # ---------- Helpers ----------
 log()  { printf "\033[1;34m==>\033[0m %s\n" "$*"; }
@@ -86,6 +82,7 @@ prepare_occt_x86_64() {
     -DBUILD_MODULE_Draw=OFF \
     -DBUILD_MODULE_Visualization=OFF \
     -DUSE_FREETYPE=OFF \
+    -DUSE_TBB=OFF \
     -DUSE_TCL=OFF -DUSE_TK=OFF -DUSE_XLIB=OFF
 
   # Compile and install into vendor/occt-x86_64
@@ -125,50 +122,91 @@ build_arch() {
 # ---------- Bundle dylibs ----------
 bundle_dylibs() {
   local arch="$1" app="$2"
-  local src_lib
+  local -a search_dirs
 
   if [[ "$arch" == "arm64" ]]; then
-    src_lib="/opt/homebrew/opt/opencascade/lib"
+    search_dirs=("/opt/homebrew/opt/opencascade/lib" "/opt/homebrew/lib")
   else
-    src_lib="$ROOT/vendor/occt-x86_64/lib"
+    search_dirs=("$ROOT/vendor/occt-x86_64/lib")
   fi
-
-  have dylibbundler || { warn "dylibbundler not found, installing..."; brew install dylibbundler; }
 
   local ext="$app/Contents/PlugIns/StepViewerQuickLook.appex"
 
-  # --- Quick Look extension ---
-  log "Bundling dylibs into Quick Look extension"
-  mkdir -p "$ext/Contents/Frameworks"
-  dylibbundler -od -of -b \
-    -x "$ext/Contents/MacOS/StepViewerQuickLook" \
-    -d "$ext/Contents/Frameworks" \
-    -p "@executable_path/../Frameworks/" \
-    -s "$src_lib"
+ 
+  copy_deps_recursive() {
+    local target_bin="$1" fw_dir="$2"
+    mkdir -p "$fw_dir"
 
-  # --- Main app ---
+    local deps
+    deps=$(otool -L "$target_bin" | tail -n +2 | awk '{print $1}')
+
+    for dep in $deps; do
+ 
+      case "$dep" in
+        /System/*|/usr/lib/*|@rpath/libswift*) continue ;;
+      esac
+
+      local base
+      base="$(basename "$dep")"
+      local found=""
+
+ 
+      for dir in "${search_dirs[@]}"; do
+        if [[ -f "$dir/$base" ]]; then
+          found="$dir/$base"
+          break
+        fi
+        local alt="${base/.8.0.dylib/.8.0.2.dylib}"
+        if [[ -f "$dir/$alt" ]]; then
+          found="$dir/$alt"
+          break
+        fi
+      done
+
+      if [[ -z "$found" && -f "$dep" ]]; then
+        found="$dep"
+      fi
+
+      [[ -n "$found" ]] || continue
+
+ 
+      local real_file real_name
+      real_file="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$found")"
+      real_name="$(basename "$real_file")"
+
+ 
+      if [[ "$target_bin" == *.dylib ]]; then
+        install_name_tool -change "$dep" "@loader_path/$real_name" "$target_bin" 2>/dev/null || true
+      else
+        install_name_tool -change "$dep" "@executable_path/../Frameworks/$real_name" "$target_bin" 2>/dev/null || true
+      fi
+
+ 
+      if [[ ! -f "$fw_dir/$real_name" ]]; then
+        cp -L "$real_file" "$fw_dir/$real_name"
+        chmod 755 "$fw_dir/$real_name"
+        install_name_tool -id "@loader_path/$real_name" "$fw_dir/$real_name" 2>/dev/null || true
+        copy_deps_recursive "$fw_dir/$real_name" "$fw_dir"
+      fi
+    done
+  }
+
+  # 1. Quick Look extension
+  if [[ -f "$ext/Contents/MacOS/StepViewerQuickLook" ]]; then
+    log "Bundling dylibs into Quick Look extension"
+    rm -rf "$ext/Contents/Frameworks"
+    copy_deps_recursive "$ext/Contents/MacOS/StepViewerQuickLook" "$ext/Contents/Frameworks"
+  fi
+
+  # 2. Main app
   log "Bundling dylibs into main app"
-  mkdir -p "$app/Contents/Frameworks"
-  dylibbundler -od -of -b \
-    -x "$app/Contents/MacOS/StepViewer" \
-    -d "$app/Contents/Frameworks" \
-    -p "@executable_path/../Frameworks/" \
-    -s "$src_lib"
+  rm -rf "$app/Contents/Frameworks"
+  copy_deps_recursive "$app/Contents/MacOS/StepViewer" "$app/Contents/Frameworks"
 
-  # --- Fallback: if dylibbundler did not populate main app, copy from extension ---
   local count
   count=$(find "$app/Contents/Frameworks" -name "*.dylib" 2>/dev/null | wc -l | tr -d ' ')
-  if [[ "$count" -eq 0 ]]; then
-    warn "dylibbundler did not copy dylibs into main app, copying from extension..."
-    cp -R "$ext/Contents/Frameworks/"*.dylib "$app/Contents/Frameworks/"
-  fi
-
-  # Final verification
-  count=$(find "$app/Contents/Frameworks" -name "*.dylib" 2>/dev/null | wc -l | tr -d ' ')
-  if [[ "$count" -eq 0 ]]; then
-    die "No dylibs in main app even after fallback"
-  fi
-  log "Main app has $count dylibs"
+  [[ "$count" -gt 0 ]] || die "No dylibs in main app"
+  log "Main app has $count unique dylibs"
 }
 
 # ---------- Code signing ----------
@@ -192,6 +230,7 @@ register_quicklook() {
   log "Quick Look extension registered"
 }
 
+# ---------- Code signing ----------
 sign_app() {
   local app="$1"
   local ext="$app/Contents/PlugIns/StepViewerQuickLook.appex"
@@ -202,7 +241,10 @@ sign_app() {
   [[ -f "$ql_entitlements" ]] || die "QL entitlements not found: $ql_entitlements"
   [[ -f "$app_entitlements" ]] || die "App entitlements not found: $app_entitlements"
 
-  log "Signing dylibs..."
+  log "Cleaning extended attributes..."
+  xattr -cr "$app"
+
+  log "Signing all dylibs..."
   find "$app" -name "*.dylib" -print0 | \
     xargs -0 -n1 codesign --force --sign - --timestamp=none
 
@@ -218,10 +260,11 @@ sign_app() {
     --timestamp=none \
     "$app"
 
-  codesign --verify --strict --verbose=2 "$app"
+  log "Verifying deep signature..."
+  codesign --verify --deep --strict --verbose=2 "$app"
 
   log "Verifying extension entitlements..."
-  codesign -d --entitlements - --xml "$ext" | grep -q "com.apple.security.app-sandbox" \
+  codesign -d --entitlements - --xml "$ext" 2>/dev/null | grep -q "com.apple.security.app-sandbox" \
     || die "Extension is missing app-sandbox entitlement"
 
   log "Signature verified, sandbox present"

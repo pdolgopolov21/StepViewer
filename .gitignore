@@ -17,11 +17,14 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
+# Build & Packaging Artifacts
+*.dmg
+dmg_staging/
+
+# Icons & Helper Scripts
+AppIcon.icns
+icon_source.png
+make_icons.sh
+
 # macOS
 .DS_Store
-*.dmg
-build/
-dmg_staging/
-*.dmg
-.DS_Store
-xcuserdata/

@@ -2,23 +2,49 @@
 
 A fast, lightweight, native macOS 3D CAD, mesh, toolpath, and PCB viewer built with **SwiftUI**, **SceneKit**, and **OpenCascade (OCCT)**.
 
-![StepViewer Screenshot](docs/screenshot.png)
+![StepViewer Screenshot](docs/screenshot1.png)
+
+![StepViewer Screenshot](docs/screenshot2.png)
 
 ## Features
 
-- **Wide Format Support:**
-  - **STEP** (`.step`, `.stp`) — Full 3D geometry with surface/assembly colors and smooth normal shading via OpenCascade XDE.
-  - **STL & OBJ** (`.stl`, `.obj`) — Native mesh rendering with `.mtl` material support via Apple Model I/O.
-  - **G-code** (`.gcode`, `.nc`, `.tap`) — Toolpath visualization distinguishing extrusion paths and travel moves.
-  - **DXF** (`.dxf`) — 2D/3D CAD drawings with automatic closed-loop surface stitching, `3DFACE` support, and contour rendering.
-  - **Gerber & Excellon** (`.gbr`, `.ger`, `.gtl`, `.gbl`, `.gts`, `.gbs`, `.gto`, `.gbo`, `.drl`) — PCB trace, pad, and drill hole preview.
-- **macOS Quick Look Extension:**
-  - Press **Spacebar** in Finder to preview `.step`, `.stp`, `.gcode`, `.dxf`, and `.gbr` files directly without opening the app.
-- **3D Printing Model Info (`⌘I`):**
-  - Calculates exact bounding dimensions (`X × Y × Z` in mm), mesh volume (`cm³`), and estimated print weight (100% solid PLA & ~20% infill) with one-click copy.
-- **Native macOS & CLI Workflow:**
-  - Drag & drop files into the window, open via Finder (`Open With...`), or run directly from the terminal (`stepviewer -i part.step`).
-  - Toggleable dark graphite background with adaptive CAD grid (`⌘G`).
+### Supported Formats
+
+| Category | Formats | Description |
+| :--- | :--- | :--- |
+| **CAD** | **STEP** (`.step`, `.stp`) | Full B-Rep 3D geometry with XDE surface/assembly colors and smooth normal shading via OpenCascade. |
+| **CAD** | **IGES** (`.igs`, `.iges`) | 2D/3D CAD import. |
+| **CAD** | **BREP** (`.brep`) | OpenCascade native B-Rep format. |
+| **Mesh** | **STL & OBJ** (`.stl`, `.obj`) | Native mesh rendering with `.mtl` material support via Apple Model I/O. |
+| **Mesh** | **PLY, 3DS, DAE** (`.ply`, `.3ds`, `.dae`) | Additional mesh and scene formats. |
+| **Toolpath** | **G-code** (`.gcode`, `.nc`, `.tap`) | Toolpath visualization distinguishing extrusion paths and travel moves, with a per-layer Z-height slider. |
+| **2D/3D Drawing** | **DXF** (`.dxf`) | 2D/3D CAD drawings with automatic closed-loop surface stitching, `3DFACE` support, and contour rendering. |
+| **PCB** | **Gerber & Excellon** (`.gbr`, `.ger`, `.gtl`, `.gbl`, `.gts`, `.gbs`, `.gto`, `.gbo`, `.drl`) | PCB trace, pad, and drill hole preview. |
+
+### Viewing & Navigation
+
+- **Wireframe Mode (`Z`)** — Line rendering of the mesh.
+- **X-Ray Mode (`X`)** — Semi-transparent tinted view with enhanced contrast for inspecting internal geometry.
+- **Measure Distance (`M`)** — Engineering snapping to **vertices**, **edge midpoints**, **hole centers**, and **surfaces**; on-screen readout with `ΔX` / `ΔY` / `ΔZ` and copy-to-clipboard.
+- **Orthographic / Perspective (`P`)** — Toggle camera projection.
+- **Camera Presets** — `R` (Isometric), `1`–`6` (Front, Back, Left, Right, Top, Bottom).
+- **Dark Grid Background (`⌘G`)** — Toggleable dark graphite background with adaptive CAD grid.
+- **Model Information (`⌘I`)** — Exact bounding dimensions (`X × Y × Z` in mm), mesh volume (`cm³`), and estimated print weight (100% solid PLA & ~20% infill) with one-click copy.
+
+### Export
+
+- **Mesh Export** — STL (binary), OBJ, PLY, USDZ, DAE.
+- **CAD Export** — STEP, IGES, BREP (with optional topology repair) when the source is a CAD file.
+- **G-code → Mesh** — Converts toolpath line segments into a volumetric mesh (extrusion paths only; travel/rapid moves excluded), allowing G-code to be exported to STL/OBJ and inspected in any 3D viewer.
+- **Screenshot Export** — PNG (`⇧⌘S`).
+
+### Native macOS & CLI Workflow
+
+- **Quick Look Extension** — Press **Spacebar** in Finder to preview `.step`, `.stp`, `.gcode`, `.dxf`, and `.gbr` files without opening the app.
+- **Flexible Opening** — Drag & drop files into the window, open via Finder (**Open With…**), or launch directly from the terminal.
+- **Headless CLI Mode** — Batch conversion and model inspection without opening the GUI.
+
+---
 
 ## Installation
 
@@ -28,51 +54,79 @@ A fast, lightweight, native macOS 3D CAD, mesh, toolpath, and PCB viewer built w
 brew tap pdolgopolov21/stepviewer
 brew install --cask stepviewer
 ```
-*(This automatically installs `StepViewer.app`, registers the Quick Look extension, removes Gatekeeper quarantine, and links the `stepviewer` CLI command).*
+
+> **Note:** This automatically installs `StepViewer.app`, registers the Quick Look extension, removes Gatekeeper quarantine, and links the `stepviewer` CLI command.
 
 ### Option 2: Download DMG Release
 
-1. Download the latest `.dmg` for **Apple Silicon (`arm64`)** or **Intel (`x86_64`)** from the [Releases](https://github.com/pdolgopolov21/StepViewer/releases) page.
+1. Download the latest `.dmg` for Apple Silicon (`arm64`) or Intel (`x86_64`) from the [Releases](https://github.com/pdolgopolov21/StepViewer/releases) page.
 2. Drag `StepViewer.app` to your `/Applications` folder and launch it once.
 3. If macOS Gatekeeper warns about an unidentified developer, right-click `StepViewer.app` → **Open**, or run:
-   ```bash
-   xattr -cr /Applications/StepViewer.app
-   ```
+
+```bash
+xattr -cr /Applications/StepViewer.app
+```
+
+---
 
 ## Command-Line Usage (CLI)
 
-If installed via Homebrew (or linked via `sudo ln -sf /Applications/StepViewer.app/Contents/MacOS/StepViewer /usr/local/bin/stepviewer`):
+If installed manually via DMG, link the CLI binary first:
+
+```bash
+sudo ln -sf /Applications/StepViewer.app/Contents/MacOS/StepViewer /usr/local/bin/stepviewer
+```
+
+### Common Commands
 
 ```bash
 # Show help and options
 stepviewer --help
+
+# Show version
+stepviewer --version
 
 # Print dimensions, volume, and estimated print weight without opening GUI
 stepviewer -i /path/to/part.step
 
 # Open a file in the 3D viewer window
 stepviewer /path/to/part.step
+
+# Convert a single file to another format
+stepviewer part.step -o part.stl
+
+# Convert a G-code toolpath to a mesh (STL/OBJ)
+stepviewer print.gcode -o print_mesh.stl
+
+# Batch convert multiple files into an output directory
+stepviewer *.step --export-dir ./stl_output --format stl
+
+# Batch convert without topology repair
+stepviewer *.step --export-dir ./out --format obj --no-repair
 ```
+
+---
 
 ## Building from Source
 
 ### Requirements
-- macOS 11.0 (Big Sur) or later (Apple Silicon or Intel)
-- Xcode 15.0 or later
-- [Homebrew](https://brew.sh)
 
-### 2. Development Build (Xcode)
+- **macOS 11.0 (Big Sur)** or later (Apple Silicon or Intel)
+- **Xcode 15.0** or later
+- **Homebrew**
 
-1. Before compiling the project, install the **OpenCascade** CAD kernel and `dylibbundler` via [Homebrew](https://brew.sh):
+### Development Build (Xcode)
+
+1. Install the OpenCascade CAD kernel and `dylibbundler` via Homebrew:
 
    ```bash
    brew install opencascade dylibbundler
    ```
 
 2. Open `StepViewer.xcodeproj` in Xcode.
-3. Press `⌘R` to build and run in **Debug** mode.
+3. Press `⌘R` to build and run in Debug mode.
 
-### 3. Standalone Release Build & Quick Look Registration (CLI)
+### Standalone Release Build & Quick Look Registration (CLI)
 
 From the repository root, make the build script executable and run it with the desired target architecture:
 
@@ -85,52 +139,26 @@ chmod +x build.sh
 # Intel (x86_64) — builds OCCT from source on first run
 ./build.sh x86_64
 
-# Both architectures and registration plugin
+# Both architectures + local Quick Look registration
 ./build.sh both --register
 
+# Both architectures without local Quick Look registration (for DMG distribution)
+./build.sh both --no-register
 ```
 
-The script automatically:
+#### What `build.sh` Does Automatically:
 
-- installs or builds the required OpenCascade libraries for the requested architecture (`arm64` via Homebrew, `x86_64` from source into `vendor/occt-x86_64`),
-- builds `StepViewer.app` with `xcodebuild`,
-- bundles all OpenCascade `.dylib` dependencies into both the main app and the Quick Look extension,
-- re-signs all bundled dylibs, the Quick Look extension, and the main app bundle,
-- produces `StepViewer-v<version>-<arch>.dmg` in the repository root.
+- Installs or builds the required OpenCascade libraries for the requested architecture (`arm64` via Homebrew, `x86_64` from source into `vendor/occt-x86_64`).
+- Builds `StepViewer.app` using `xcodebuild`.
+- Bundles all OpenCascade `.dylib` dependencies into both the main app and the Quick Look extension (including transitive dependencies and short-name symlinks).
+- Re-signs all bundled dylibs, the Quick Look extension, and the main app bundle.
+- Registers the Quick Look extension locally (unless `--no-register` is passed).
+- Produces `StepViewer-v<version>-<arch>.dmg` in the repository root.
 
-**Option 3: Re-sign the extension and reset Quick Look (if Option 1/2 do not work)**
+> **Note on Code Signing:** Ad-hoc signed builds (signed with `--sign -`, without an Apple Developer ID) may be rejected by Gatekeeper. If macOS warns about an unidentified developer, right-click `StepViewer.app` → **Open**, or run `xattr -cr /Applications/StepViewer.app`. For reliable distribution, sign and notarize the app with a Developer ID certificate.
 
-If the extension is still not picked up, re-sign the Quick Look extension with its sandbox entitlements, re-sign the bundled dylibs inside it, and reset the Quick Look/PlugInKit caches. Run the following commands one after another (from any directory):
+---
 
-```bash
-# 1. Re-sign the extension with the correct entitlements
-codesign --force --sign - \
-  --entitlements ./StepViewerQuickLook/StepViewerQuickLook.entitlements \
-  --timestamp=none \
-  /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex
+## License
 
-# 2. Re-sign all dylibs inside the extension
-find /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex -name "*.dylib" -print0 | \
-  xargs -0 -n1 codesign --force --sign - --timestamp=none
-
-# 3. Verify that the sandbox entitlement is present
-codesign -d --entitlements :- /Applications/StepViewer.app/Contents/PlugIns/StepViewerQuickLook.appex 2>&1
-
-# 4. Re-register the extension and reset Quick Look caches
-pluginkit -e use -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
-qlmanage -r
-qlmanage -r cache
-killall -9 quicklookd com.apple.quicklook.ThumbnailsAgent pkd 2>/dev/null
-```
-
-> Replace the path in step 1 with the actual location of `StepViewerQuickLook.entitlements` in your checkout (for example, `$PWD/StepViewerQuickLook/StepViewerQuickLook.entitlements` if you are in the repository root).
-
-After step 4, wait a few seconds and press Space on a `.step` file in Finder. You can verify registration with:
-
-```bash
-pluginkit -m -A -D -v -i pavel.dolgopolov.StepViewer.StepViewerQuickLook
-```
-
-A line starting with `+` and the path to `StepViewerQuickLook.appex` means the extension is active.
-
-> **Note:** Ad-hoc signed builds (signed with `--sign -`, without an Apple Developer ID) may be rejected by Gatekeeper or removed from the PlugInKit registry by macOS. If the extension disappears after a while, re-run the commands above, or build and sign the app with a Developer ID certificate and notarize it for reliable distribution.
+Copyright (c) 2026 Pavel Dolgopolov. Licensed under the MIT License.
