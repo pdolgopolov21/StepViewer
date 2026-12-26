@@ -83,9 +83,6 @@ sudo ln -sf /Applications/StepViewer.app/Contents/MacOS/StepViewer /usr/local/bi
 # Show help and options
 stepviewer --help
 
-# Show version
-stepviewer --version
-
 # Print dimensions, volume, and estimated print weight without opening GUI
 stepviewer -i /path/to/part.step
 

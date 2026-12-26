@@ -425,14 +425,6 @@ struct StepViewerApp: App {
             exit(0)
         }
 
-        if userArgs.contains("-v") || userArgs.contains("--version") {
-            let version =
-                Bundle.main.infoDictionary?["CFBundleShortVersionString"]
-                as? String ?? "1.2.0"
-            print("StepViewer \(version)")
-            exit(0)
-        }
-
         if userArgs.contains("-o") || userArgs.contains("--output")
             || userArgs.contains("--export-dir")
         {
@@ -709,6 +701,7 @@ struct StepViewerApp: App {
         print(
             """
             StepViewer — 3D CAD & Mesh Viewer for macOS (STEP, STL, OBJ, IGES, BREP)
+            Version 1.3.0
             Usage:
             stepviewer [options] [file...]
             Options:
@@ -718,7 +711,6 @@ struct StepViewerApp: App {
             --no-repair                Disable automatic geometry/topology repair during conversion
             -i, --info <file>          Print 3D model dimensions, volume, and estimated weight
             -h, --help                 Show this help message
-            -v, --version              Show version information
             Examples:
             stepviewer part.step -o part.stl
             stepviewer *.step --export-dir ./stl_output --format stl
