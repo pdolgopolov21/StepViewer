@@ -111,25 +111,74 @@
 				<string>com.paveld.gerber</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>3MF 3D Manufacturing Model</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>3mf</string>
+			</array>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.paveld.3mf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>VRML 3D Model</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>wrl</string>
+			</array>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.paveld.wrl</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>public.step</string>
-			<key>UTTypeDescription</key>
-			<string>STEP 3D Model</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
-				<string>public.content</string>
+				<string>public.zip-archive</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>3MF 3D Manufacturing Model</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.paveld.3mf</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>step</string>
-					<string>stp</string>
+					<string>3mf</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>VRML 3D Model</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.paveld.wrl</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>wrl</string>
 				</array>
 			</dict>
 		</dict>

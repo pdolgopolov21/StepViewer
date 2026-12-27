@@ -84,6 +84,8 @@
 				ModelAnalyzer.swift,
 				OpenCascade.xcconfig,
 				StepLoader.mm,
+				ThreeMFLoader.swift,
+				VRMLLoader.swift,
 			);
 			target = EFC48FB430DC9A1900A9B407 /* StepViewerQuickLook */;
 		};

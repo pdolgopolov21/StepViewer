@@ -99,7 +99,7 @@ struct ContentView: View {
         "step", "stp",
         "igs", "iges", "brep",
         "stl", "obj", "ply",
-        "3ds", "dae",
+        "3ds", "dae", "3mf", "wrl",
         "gcode", "nc", "tap",
         "dxf",
         "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl",
@@ -117,9 +117,8 @@ struct ContentView: View {
         Self.gcodeExtensions.contains(url.pathExtension.lowercased())
     }
 
-    
     private static let ownColorExtensions: Set<String> = [
-        "step", "stp", "igs", "iges", "obj", "dae"
+        "step", "stp", "igs", "iges", "obj", "dae", "3mf", "wrl"
     ]
 
     private static let lineExtensions: Set<String> = [
@@ -127,6 +126,7 @@ struct ContentView: View {
         "dxf",
         "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl"
     ]
+
 
     private func formatHasOwnColors(_ url: URL) -> Bool {
         Self.ownColorExtensions.contains(url.pathExtension.lowercased())
@@ -136,7 +136,7 @@ struct ContentView: View {
         Self.lineExtensions.contains(url.pathExtension.lowercased())
     }
     
-    private func applyLighting(intensity: Float) {
+        /*private func applyLighting(intensity: Float) {
         let base = CGFloat(intensity)
 
         // 1. Key light — направленный (directional), даёт объём и тени
@@ -192,7 +192,80 @@ struct ContentView: View {
             applyConstantLineBrightness(intensity: intensity, in: modelRoot)
         }
 
+    } */
+    
+    private func applyLighting(intensity: Float) {
+        let base = CGFloat(intensity)
+
+        // 1. Key Light — основной направленный свет сверху-спереди-справа
+        if let keyNode = scene.rootNode.childNode(withName: "KeyLight", recursively: false) {
+            keyNode.light?.intensity = max(400, base * 1050)
+        } else {
+            let light = SCNLight()
+            light.type = .directional
+            light.intensity = max(400, base * 1050)
+            light.color = NSColor(white: 1.0, alpha: 1.0)
+            light.castsShadow = false
+            let node = SCNNode()
+            node.name = "KeyLight"
+            node.light = light
+            node.eulerAngles = SCNVector3(-CGFloat.pi / 3.5, CGFloat.pi / 4.5, 0)
+            scene.rootNode.addChildNode(node)
+        }
+
+        // 2. Fill Light — направленный заполняющий свет с противоположной стороны (ниже по интенсивности)
+        // Замена .omni на .directional дает четкий градиент между соседними гранями
+        if let fillNode = scene.rootNode.childNode(withName: "FillLight", recursively: false) {
+            fillNode.light?.intensity = max(120, base * 320)
+        } else {
+            let fill = SCNLight()
+            fill.type = .directional
+            fill.intensity = max(120, base * 320)
+            fill.color = NSColor(srgbRed: 0.88, green: 0.92, blue: 1.0, alpha: 1.0) // слегка холодный оттенок
+            fill.castsShadow = false
+            let node = SCNNode()
+            node.name = "FillLight"
+            node.light = fill
+            node.eulerAngles = SCNVector3(-CGFloat.pi / 6, -CGFloat.pi * 0.72, 0)
+            scene.rootNode.addChildNode(node)
+        }
+
+        // 3. Rim Light — контровой свет сзади-сверху, отделяющий ребра и силуэт от фона
+        if let rimNode = scene.rootNode.childNode(withName: "RimLight", recursively: false) {
+            rimNode.light?.intensity = max(180, base * 450)
+        } else {
+            let rim = SCNLight()
+            rim.type = .directional
+            rim.intensity = max(180, base * 450)
+            rim.color = NSColor(srgbRed: 1.0, green: 0.97, blue: 0.92, alpha: 1.0)
+            rim.castsShadow = false
+            let node = SCNNode()
+            node.name = "RimLight"
+            node.light = rim
+            node.eulerAngles = SCNVector3(CGFloat.pi / 4.5, CGFloat.pi * 0.9, 0)
+            scene.rootNode.addChildNode(node)
+        }
+
+        // 4. Ambient — минимальный фоновый свет, чтобы тени были глубокими, а грани не сливались
+        if let ambientNode = scene.rootNode.childNode(withName: "AmbientLight", recursively: false) {
+            ambientNode.light?.intensity = max(70, base * 110)
+        } else {
+            let ambient = SCNLight()
+            ambient.type = .ambient
+            ambient.intensity = max(70, base * 110)
+            ambient.color = NSColor(white: 0.80, alpha: 1.0)
+            let node = SCNNode()
+            node.name = "AmbientLight"
+            node.light = ambient
+            scene.rootNode.addChildNode(node)
+        }
+        
+        if let url = currentFileURL, isLineFormat(url),
+           let modelRoot = scene.rootNode.childNode(withName: "LoadedModelRoot", recursively: false) {
+            applyConstantLineBrightness(intensity: intensity, in: modelRoot)
+        }
     }
+
     
     private func applyTint(color: NSColor) {
         guard let modelRoot = scene.rootNode.childNode(
@@ -1001,6 +1074,16 @@ struct ContentView: View {
         self.scene = newScene
         
         applyLighting(intensity: Float(lightIntensity))
+        
+        modelNode.enumerateHierarchy { node, _ in
+            guard let geometry = node.geometry else { return }
+            for material in geometry.materials where material.lightingModel != .constant {
+                if material.specular.contents as? NSColor == NSColor.black || material.specular.contents == nil {
+                    material.specular.contents = NSColor(white: 0.28, alpha: 1.0)
+                    material.shininess = 0.25
+                }
+            }
+        }
         
 //        let hasOwnColors = currentFileURL.map { formatHasOwnColors($0) } ?? false
 //        if !hasOwnColors && isTintUserApplied {

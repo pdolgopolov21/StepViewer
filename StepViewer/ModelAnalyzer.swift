@@ -132,6 +132,12 @@ enum ModelAnalyzer {
 
         case "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl":
             return GerberLoader.load(from: url)
+            
+        case "3mf":
+                    return ThreeMFLoader.load(from: url)
+
+        case "wrl":
+                    return VRMLLoader.load(from: url)
 
         default:
             return nil

@@ -216,7 +216,7 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                     material.fillMode = wireframe ? .lines : .fill
                 }
 
-                if xray {
+                /*if xray {
                     material.transparency = 0.45
                     material.writesToDepthBuffer = false
 
@@ -247,7 +247,44 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                     material.multiply.contents = NSColor.white
                     material.emission.contents = NSColor.black
                     material.emission.intensity = 0.0
+                } */
+                if xray {
+                    material.transparency = 0.35
+                    material.writesToDepthBuffer = false
+
+                    let isUserTinted = (material.value(forKey: "origDiffuse") != nil)
+                    let preserveOriginalColor = hasOwnColors || isUserTinted
+
+                    if preserveOriginalColor {
+                        material.transparencyMode = .aOne
+                        material.blendMode = .alpha
+                        material.isDoubleSided = false
+                        material.multiply.contents = NSColor.white
+                        material.emission.contents = NSColor.black
+                        material.emission.intensity = 0.0
+                    } else {
+                        material.transparencyMode = .default
+                        material.blendMode = .alpha
+                        material.isDoubleSided = true
+                        material.multiply.contents = NSColor(
+                            red: 0.35, green: 0.62, blue: 0.95, alpha: 1.0
+                        )
+                        material.emission.contents = NSColor(
+                            red: 0.10, green: 0.35, blue: 0.85, alpha: 1.0
+                        )
+                        material.emission.intensity = 0.45
+                    }
+                } else {
+                    material.transparency = 1.0
+                    material.transparencyMode = .default
+                    material.blendMode = .replace
+                    material.writesToDepthBuffer = true
+                    material.isDoubleSided = true
+                    material.multiply.contents = NSColor.white
+                    material.emission.contents = NSColor.black
+                    material.emission.intensity = 0.0
                 }
+
             }
         }
     }

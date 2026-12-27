@@ -10,6 +10,8 @@ enum ExportFormat: String, CaseIterable, Identifiable {
     case usdz
     case dae
     case ply
+    case threemf = "3mf"
+    case wrl
     case step
     case iges
     case brep
@@ -23,6 +25,8 @@ enum ExportFormat: String, CaseIterable, Identifiable {
         case .usdz: return "Apple USDZ (.usdz)"
         case .dae: return "Collada 3D (.dae)"
         case .ply: return "Stanford PLY (.ply)"
+        case .threemf: return "3MF Multicolor (.3mf)"
+        case .wrl: return "VRML 2.0 (.wrl)"
         case .step: return "STEP CAD (.step)"
         case .iges: return "IGES CAD (.igs)"
         case .brep: return "OpenCascade BREP (.brep)"
@@ -104,7 +108,7 @@ enum ModelExporter {
                 at: dir, withIntermediateDirectories: true)
         }
 
-let (preparedNode, generatedFromLines) = try prepareNodeForMeshExport(
+        let (preparedNode, generatedFromLines) = try prepareNodeForMeshExport(
             node,
             progressHandler: { p, stage in
                 progressHandler?(0.05 + p * 0.25, stage)
@@ -151,12 +155,40 @@ let (preparedNode, generatedFromLines) = try prepareNodeForMeshExport(
             )
             return
         }
-        
+
         if outExt == "obj" {
             let exportContainer = preparedNode.clone()
             exportContainer.position = SCNVector3(0, 0, 0)
             try exportOBJ(
                 from: exportContainer,
+                to: outputURL,
+                progressHandler: { p, stage in
+                    progressHandler?(baseProgress + p * (1.0 - baseProgress), stage)
+                },
+                shouldCancel: shouldCancel
+            )
+            return
+        }
+
+        if outExt == "3mf" {
+            let exportContainer = preparedNode.clone()
+            exportContainer.position = SCNVector3(0, 0, 0)
+            try export3MF(
+                node: exportContainer,
+                to: outputURL,
+                progressHandler: { p, stage in
+                    progressHandler?(baseProgress + p * (1.0 - baseProgress), stage)
+                },
+                shouldCancel: shouldCancel
+            )
+            return
+        }
+
+        if outExt == "wrl" {
+            let exportContainer = preparedNode.clone()
+            exportContainer.position = SCNVector3(0, 0, 0)
+            try exportVRML(
+                node: exportContainer,
                 to: outputURL,
                 progressHandler: { p, stage in
                     progressHandler?(baseProgress + p * (1.0 - baseProgress), stage)
@@ -193,6 +225,7 @@ let (preparedNode, generatedFromLines) = try prepareNodeForMeshExport(
         try asset.export(to: outputURL)
         progressHandler?(1.0, "Done")
     }
+
 
     // MARK: - Binary STL Export
 
@@ -742,4 +775,241 @@ let localTransform = rootInverse * simd_float4x4(node.worldTransform)
         }
         return result
     }
+    
+        //-------
+    
+    // MARK: - 3MF Multicolor Export
+    private static func export3MF(
+        node: SCNNode,
+        to url: URL,
+        progressHandler: ((Double, String) -> Void)?,
+        shouldCancel: (() -> Bool)?
+    ) throws {
+        progressHandler?(0.15, "Collecting geometry and colors...")
+
+        var vertices: [SCNVector3] = []
+        var colorHexList: [String] = []
+        var colorIndexByHex: [String: Int] = [:]
+        var triangles: [(v1: Int, v2: Int, v3: Int, p1: Int)] = []
+
+        func registerColor(_ material: SCNMaterial?) -> Int {
+            let nsColor = (material?.diffuse.contents as? NSColor)?
+                .usingColorSpace(.sRGB)
+                ?? NSColor(srgbRed: 0.75, green: 0.75, blue: 0.78, alpha: 1.0)
+            let r = Int(round(max(0, min(1, nsColor.redComponent)) * 255))
+            let g = Int(round(max(0, min(1, nsColor.greenComponent)) * 255))
+            let b = Int(round(max(0, min(1, nsColor.blueComponent)) * 255))
+            let hex = String(format: "#%02X%02X%02X", r, g, b)
+            if let existing = colorIndexByHex[hex] {
+                return existing
+            }
+            let idx = colorHexList.count
+            colorHexList.append(hex)
+            colorIndexByHex[hex] = idx
+            return idx
+        }
+
+        node.enumerateHierarchy { child, _ in
+            if shouldCancel?() == true { return }
+            guard let geo = child.geometry else { return }
+            let transform = child.presentation.worldTransform
+
+            guard let vSource = geo.sources(for: .vertex).first else { return }
+            let baseVertexOffset = vertices.count
+            let vCount = vSource.vectorCount
+
+            vSource.data.withUnsafeBytes { rawBuf in
+                guard let basePtr = rawBuf.baseAddress else { return }
+                for i in 0..<vCount {
+                    let ptr = basePtr.advanced(by: vSource.dataOffset + i * vSource.dataStride)
+                        .assumingMemoryBound(to: Float.self)
+                    let local = SCNVector3(CGFloat(ptr[0]), CGFloat(ptr[1]), CGFloat(ptr[2]))
+                    let world = transformPoint(local, by: transform)
+                    // Конвертируем Y-up (SceneKit) обратно в Z-up (3MF)
+                    vertices.append(SCNVector3(world.x, -world.z, world.y))
+                }
+            }
+
+            for (elIdx, element) in geo.elements.enumerated() where element.primitiveType == .triangles {
+                let mat = geo.materials.isEmpty ? nil : geo.materials[elIdx % geo.materials.count]
+                let colorIdx = registerColor(mat)
+
+                element.data.withUnsafeBytes { rawBuf in
+                    guard let basePtr = rawBuf.baseAddress else { return }
+                    let idxCount = element.primitiveCount * 3
+                    for i in 0..<idxCount {
+                        let vIdx: Int
+                        if element.bytesPerIndex == 2 {
+                            vIdx = Int(basePtr.assumingMemoryBound(to: UInt16.self)[i])
+                        } else {
+                            vIdx = Int(basePtr.assumingMemoryBound(to: UInt32.self)[i])
+                        }
+                        if i % 3 == 0 {
+                            triangles.append((baseVertexOffset + vIdx, 0, 0, colorIdx))
+                        } else if i % 3 == 1 {
+                            triangles[triangles.count - 1].v2 = baseVertexOffset + vIdx
+                        } else {
+                            triangles[triangles.count - 1].v3 = baseVertexOffset + vIdx
+                        }
+                    }
+                }
+            }
+        }
+
+        if shouldCancel?() == true { throw CancellationError() }
+        guard !vertices.isEmpty, !triangles.isEmpty else {
+            throw NSError(domain: "ModelExporter", code: 1, userInfo: [NSLocalizedDescriptionKey: "No triangle geometry to export."])
+        }
+
+        progressHandler?(0.55, "Building 3MF XML structure...")
+
+        var xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <model unit="millimeter" xml:lang="en-US" xmlns="http://microsoft.com">
+          <resources>
+            <basematerials id="1">
+        """
+        for (idx, hex) in colorHexList.enumerated() {
+            xml += "\n      <base name=\"Material_\(idx)\" displaycolor=\"\(hex)\" />"
+        }
+        xml += """
+
+            </basematerials>
+            <object id="2" type="model" pid="1" pindex="0">
+              <mesh>
+                <vertices>
+        """
+        for v in vertices {
+            xml += String(format: "\n          <vertex x=\"%.5f\" y=\"%.5f\" z=\"%.5f\" />", v.x, v.y, v.z)
+        }
+        xml += "\n        </vertices>\n        <triangles>"
+        for t in triangles {
+            xml += "\n          <triangle v1=\"\(t.v1)\" v2=\"\(t.v2)\" v3=\"\(t.v3)\" pid=\"1\" p1=\"\(t.p1)\" />"
+        }
+        xml += """
+
+                </triangles>
+              </mesh>
+            </object>
+          </resources>
+          <build>
+            <item objectid="2" />
+          </build>
+        </model>
+        """
+
+        let contentTypesXML = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Types xmlns="http://openxmlformats.org">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />
+          <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml" />
+        </Types>
+        """
+
+        let relsXML = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Relationships xmlns="http://openxmlformats.org">
+          <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://microsoft.com" />
+        </Relationships>
+        """
+
+        progressHandler?(0.80, "Compressing 3MF archive...")
+
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let relsDir = tempDir.appendingPathComponent("_rels")
+        let modelDir = tempDir.appendingPathComponent("3D")
+        try FileManager.default.createDirectory(at: relsDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: modelDir, withIntermediateDirectories: true)
+
+        try contentTypesXML.write(to: tempDir.appendingPathComponent("[Content_Types].xml"), atomically: true, encoding: .utf8)
+        try relsXML.write(to: relsDir.appendingPathComponent(".rels"), atomically: true, encoding: .utf8)
+        try xml.write(to: modelDir.appendingPathComponent("3dmodel.model"), atomically: true, encoding: .utf8)
+
+        let tempZip = tempDir.appendingPathComponent("output.3mf")
+        let zipProcess = Process()
+        zipProcess.currentDirectoryURL = tempDir
+        zipProcess.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        zipProcess.arguments = ["-qr", tempZip.path, "[Content_Types].xml", "_rels", "3D"]
+        try zipProcess.run()
+        zipProcess.waitUntilExit()
+
+        if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
+        try FileManager.default.moveItem(at: tempZip, to: url)
+        progressHandler?(1.0, "Done")
+    }
+
+    // MARK: - VRML 2.0 (.wrl) Export
+    private static func exportVRML(
+        node: SCNNode,
+        to url: URL,
+        progressHandler: ((Double, String) -> Void)?,
+        shouldCancel: (() -> Bool)?
+    ) throws {
+        progressHandler?(0.20, "Generating VRML 2.0...")
+
+        var out = "#VRML V2.0 utf8\n# Exported by StepViewer\n\n"
+
+        node.enumerateHierarchy { child, _ in
+            if shouldCancel?() == true { return }
+            guard let geo = child.geometry,
+                  let vSource = geo.sources(for: .vertex).first else { return }
+
+            let transform = child.presentation.worldTransform
+            var pts: [SCNVector3] = []
+            vSource.data.withUnsafeBytes { rawBuf in
+                guard let basePtr = rawBuf.baseAddress else { return }
+                for i in 0..<vSource.vectorCount {
+                    let ptr = basePtr.advanced(by: vSource.dataOffset + i * vSource.dataStride)
+                        .assumingMemoryBound(to: Float.self)
+                    let local = SCNVector3(CGFloat(ptr[0]), CGFloat(ptr[1]), CGFloat(ptr[2]))
+                    pts.append(transformPoint(local, by: transform))
+                }
+            }
+
+            for (elIdx, element) in geo.elements.enumerated() where element.primitiveType == .triangles {
+                let mat = geo.materials.isEmpty ? nil : geo.materials[elIdx % geo.materials.count]
+                let nsColor = (mat?.diffuse.contents as? NSColor)?
+                    .usingColorSpace(.sRGB)
+                    ?? NSColor(srgbRed: 0.75, green: 0.75, blue: 0.78, alpha: 1.0)
+
+                out += "Shape {\n  appearance Appearance {\n    material Material {\n"
+                out += String(format: "      diffuseColor %.4f %.4f %.4f\n", nsColor.redComponent, nsColor.greenComponent, nsColor.blueComponent)
+                out += "    }\n  }\n  geometry IndexedFaceSet {\n    solid FALSE\n    coord Coordinate {\n      point [\n"
+                for p in pts {
+                    out += String(format: "        %.5f %.5f %.5f,\n", p.x, p.y, p.z)
+                }
+                out += "      ]\n    }\n    coordIndex [\n"
+
+                element.data.withUnsafeBytes { rawBuf in
+                    guard let basePtr = rawBuf.baseAddress else { return }
+                    for t in 0..<element.primitiveCount {
+                        let i0: Int, i1: Int, i2: Int
+                        if element.bytesPerIndex == 2 {
+                            let p = basePtr.assumingMemoryBound(to: UInt16.self)
+                            i0 = Int(p[t * 3]); i1 = Int(p[t * 3 + 1]); i2 = Int(p[t * 3 + 2])
+                            } else {
+                            let p = basePtr.assumingMemoryBound(to: UInt32.self)
+                            i0 = Int(p[t * 3]); i1 = Int(p[t * 3 + 1]); i2 = Int(p[t * 3 + 2])
+                            }
+                            out += "        (i0), (i1), (i2), -1,\n"
+                            }
+                            }
+                            out += "    ]\n  }\n}\n\n"
+                            }
+                            }
+                            if shouldCancel?() == true { throw CancellationError() }
+                            progressHandler?(0.85, "Writing .wrl file...")
+                            try out.write(to: url, atomically: true, encoding: .utf8)
+                            progressHandler?(1.0, "Done")
+                            }
+                            private static func transformPoint(_ p: SCNVector3, by m: SCNMatrix4) -> SCNVector3 {
+                            let x = m.m11 * p.x + m.m21 * p.y + m.m31 * p.z + m.m41
+                            let y = m.m12 * p.x + m.m22 * p.y + m.m32 * p.z + m.m42
+                            let z = m.m13 * p.x + m.m23 * p.y + m.m33 * p.z + m.m43
+                            return SCNVector3(x, y, z)
+                            }
 }
