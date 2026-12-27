@@ -34,6 +34,7 @@ struct InteractiveSceneView: NSViewRepresentable {
     var isMeasureMode: Bool
     var isWireframe: Bool
     var isXRay: Bool
+    let hasOwnColors: Bool
     var isOrthographic: Bool
     var cameraPresetTrigger: CameraTrigger?
     var snapshotTrigger: UUID?
@@ -90,7 +91,13 @@ struct InteractiveSceneView: NSViewRepresentable {
             context.coordinator.clearHoverMarker()
         }
 
-        applyShadingModes(in: scene, wireframe: isWireframe, xray: isXRay)
+        applyShadingModes(
+            in: scene,
+            wireframe: isWireframe,
+            xray: isXRay,
+            hasOwnColors: hasOwnColors
+        )
+
 
         let activeCamNode =
             scnView.pointOfView
@@ -188,14 +195,23 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
         )
     }
 
-    private func applyShadingModes(in scene: SCNScene, wireframe: Bool, xray: Bool) {
+    private func applyShadingModes(
+        in scene: SCNScene,
+        wireframe: Bool,
+        xray: Bool,
+        hasOwnColors: Bool
+    ) {
         guard let modelNode = scene.rootNode.childNode(
             withName: "LoadedModelRoot", recursively: false
         ) else { return }
 
         modelNode.enumerateHierarchy { node, _ in
+            if node.name == "ExtrusionPaths" || node.name == "TravelPaths" { return }
+
             guard let geometry = node.geometry else { return }
             for material in geometry.materials {
+                if material.lightingModel == .constant { continue }
+
                 if #available(macOS 11.0, *) {
                     material.fillMode = wireframe ? .lines : .fill
                 }
@@ -203,18 +219,31 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                 if xray {
                     material.transparency = 0.45
                     material.writesToDepthBuffer = false
-                    material.isDoubleSided = true
 
-material.multiply.contents = NSColor(
-                        red: 0.35, green: 0.62, blue: 0.95, alpha: 1.0
-                    )
-                    material.emission.contents = NSColor(
-                        red: 0.10, green: 0.35, blue: 0.85, alpha: 1.0
-                    )
-                    material.emission.intensity = 0.45
+                    let isUserTinted = (material.value(forKey: "origDiffuse") != nil)
+
+                    if hasOwnColors || isUserTinted {
+                        // Сохраняем свой цвет/текстуру, без синего тонирования
+                        material.isDoubleSided = false
+                        material.multiply.contents = NSColor.white
+                        material.emission.contents = NSColor.black
+                        material.emission.intensity = 0.0
+                    } else {
+                        // Бесцветные модели (STL, BREP и т.д.): строго как в вашем оригинале
+                        material.isDoubleSided = true
+                        material.multiply.contents = NSColor(
+                            red: 0.35, green: 0.62, blue: 0.95, alpha: 1.0
+                        )
+                        material.emission.contents = NSColor(
+                            red: 0.10, green: 0.35, blue: 0.85, alpha: 1.0
+                        )
+                        material.emission.intensity = 0.45
+                    }
                 } else {
+                    // Полный возврат в исходное состояние (как в вашем оригинале)
                     material.transparency = 1.0
                     material.writesToDepthBuffer = true
+                    material.isDoubleSided = true
                     material.multiply.contents = NSColor.white
                     material.emission.contents = NSColor.black
                     material.emission.intensity = 0.0
@@ -222,6 +251,7 @@ material.multiply.contents = NSColor(
             }
         }
     }
+
 
     private func applyCameraPreset(
         _ preset: CameraPreset, in scnView: SCNView, scene: SCNScene

@@ -4,8 +4,8 @@ import SwiftUI
 extension Notification.Name {
     static let stepViewerCommand = Notification.Name("stepViewerCommand")
     static let stepViewerCancelAll = Notification.Name("stepViewerCancelAll")
-    static let stepViewerRecentChanged = Notification.Name(
-        "stepViewerRecentChanged")
+    static let stepViewerRecentChanged = Notification.Name("stepViewerRecentChanged")
+    static let stepViewerToggleLightPanel = Notification.Name("stepViewerToggleLightPanel")
 }
 
 enum ViewerMenuCommand {
@@ -21,6 +21,7 @@ enum ViewerMenuCommand {
     case toggleProjection
     case cameraPreset(CameraPreset)
     case snapshot
+    case toggleLightPanel
 }
 
 // MARK: - Ring Buffer for Recent Files (RAM only)
@@ -220,12 +221,7 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         addMenuItem(
             to: fileMenu, title: "Export Screenshot (PNG)...", key: "s",
             modifiers: [.command, .shift], command: .snapshot)
-        fileMenu.addItem(NSMenuItem.separator())
-        let closeItem = NSMenuItem(
-            title: "Close", action: #selector(NSWindow.performClose(_:)),
-            keyEquivalent: "w")
-        closeItem.keyEquivalentModifierMask = .command
-        fileMenu.addItem(closeItem)
+        
 
         fileMenuItem.submenu = fileMenu
         mainMenu.addItem(fileMenuItem)
@@ -248,6 +244,9 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         addMenuItem(
             to: viewMenu, title: "X-Ray Mode", key: "x", modifiers: [],
             command: .toggleXRay)
+        
+        addMenuItem(to: viewMenu, title: "Lighting & Color", key: "c", modifiers: [], command: .toggleLightPanel)
+        
         addMenuItem(
             to: viewMenu, title: "Measure Distance", key: "m", modifiers: [],
             command: .toggleMeasure)
@@ -402,8 +401,10 @@ struct StepViewerApp: App {
 
     @State private var isWireframe = false
     @State private var isXRay = false
+    
     @State private var isOrthographic = false
     @State private var isMeasureMode = false
+    @State private var isLightPanelVisible = false
     @State private var cameraPresetTrigger: CameraTrigger? = nil
     @State private var snapshotTrigger: UUID? = nil
 
@@ -481,6 +482,7 @@ struct StepViewerApp: App {
                 isXRay: $isXRay,
                 isOrthographic: $isOrthographic,
                 isMeasureMode: $isMeasureMode,
+                isLightPanelVisible: $isLightPanelVisible,
                 cameraPresetTrigger: $cameraPresetTrigger,
                 snapshotTrigger: $snapshotTrigger
             )
@@ -529,6 +531,8 @@ struct StepViewerApp: App {
             cameraPresetTrigger = CameraTrigger(preset: preset)
         case .snapshot:
             snapshotTrigger = UUID()
+        case .toggleLightPanel:
+            isLightPanelVisible.toggle()
         }
     }
 
@@ -552,6 +556,8 @@ struct StepViewerApp: App {
             applyCommand(.toggleWireframe)
         case "x":
             applyCommand(.toggleXRay)
+        case "c":
+            applyCommand(.toggleLightPanel)
         case "m":
             applyCommand(.toggleMeasure)
         case "p":
