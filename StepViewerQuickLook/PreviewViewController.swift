@@ -26,7 +26,7 @@ sceneView = TrackingSCNView(frame: container.bounds) { [weak self] in
         }
         sceneView.autoresizingMask = [.width, .height]
         sceneView.allowsCameraControl = true
-        sceneView.autoenablesDefaultLighting = true
+        sceneView.autoenablesDefaultLighting = false
         sceneView.antialiasingMode = .none
         sceneView.wantsLayer = true
         sceneView.layer?.isOpaque = false
@@ -78,6 +78,46 @@ if !userInteractedWithCamera {
         modelBoundingRadius = 0
         userInteractedWithCamera = false
     }
+    
+ 
+    private func setupLightingAndMaterial(for scene: SCNScene, modelNode: SCNNode) {
+ 
+        modelNode.enumerateHierarchy { node, _ in
+            guard let geometry = node.geometry else { return }
+            for material in geometry.materials {
+                material.diffuse.contents = NSColor(white: 0.78, alpha: 1.0)
+                material.specular.contents = NSColor(white: 0.2, alpha: 1.0)
+                material.shininess = 0.15
+            }
+        }
+
+ 
+        let keyLight = SCNLight()
+        keyLight.type = .directional
+        keyLight.intensity = 750
+        let keyNode = SCNNode()
+        keyNode.light = keyLight
+        keyNode.eulerAngles = SCNVector3(-CGFloat.pi / 3.5, CGFloat.pi / 4.5, 0)
+        scene.rootNode.addChildNode(keyNode)
+
+ 
+        let fillLight = SCNLight()
+        fillLight.type = .directional
+        fillLight.intensity = 220
+        fillLight.color = NSColor(srgbRed: 0.9, green: 0.93, blue: 1.0, alpha: 1.0)
+        let fillNode = SCNNode()
+        fillNode.light = fillLight
+        fillNode.eulerAngles = SCNVector3(-CGFloat.pi / 6, -CGFloat.pi * 0.72, 0)
+        scene.rootNode.addChildNode(fillNode)
+
+ 
+        let ambientLight = SCNLight()
+        ambientLight.type = .ambient
+        ambientLight.intensity = 120
+        let ambientNode = SCNNode()
+        ambientNode.light = ambientLight
+        scene.rootNode.addChildNode(ambientNode)
+    }
 
     private func updateCameraFraming(for viewSize: NSSize) {
         guard modelBoundingRadius > 0.0001,
@@ -120,6 +160,7 @@ let targetY = -modelBoundingRadius * 0.03
     func preparePreviewOfFile(
         at url: URL, completionHandler handler: @escaping (Error?) -> Void
     ) {
+        
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
 
@@ -187,6 +228,8 @@ let targetY = -modelBoundingRadius * 0.03
             let newCameraNode = SCNNode()
             newCameraNode.camera = SCNCamera()
             scene.rootNode.addChildNode(newCameraNode)
+            
+            self.setupLightingAndMaterial(for: scene, modelNode: modelNode)
 
             DispatchQueue.main.async {
                 self.messageLabel?.removeFromSuperview()

@@ -4,11 +4,13 @@ import SwiftUI
 extension Notification.Name {
     static let stepViewerCommand = Notification.Name("stepViewerCommand")
     static let stepViewerCancelAll = Notification.Name("stepViewerCancelAll")
-    static let stepViewerRecentChanged = Notification.Name("stepViewerRecentChanged")
-    static let stepViewerToggleLightPanel = Notification.Name("stepViewerToggleLightPanel")
+    static let stepViewerRecentChanged = Notification.Name(
+        "stepViewerRecentChanged")
+    static let stepViewerToggleLightPanel = Notification.Name(
+        "stepViewerToggleLightPanel")
 }
 
-enum ViewerMenuCommand {
+enum ViewerMenuCommand: Hashable {
     case about
     case openFile
     case exportFile
@@ -17,6 +19,7 @@ enum ViewerMenuCommand {
     case toggleModelInfo
     case toggleWireframe
     case toggleXRay
+    case toggleSmoothShading
     case toggleMeasure
     case toggleProjection
     case cameraPreset(CameraPreset)
@@ -63,6 +66,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var onSingleKeyShortcut: ((String) -> Bool)?
     private var recentObserver: NSObjectProtocol?
 
+ 
+    private var toggleMenuItems: [ViewerMenuCommand: NSMenuItem] = [:]
+    private var lastKnownStates: [ViewerMenuCommand: Bool] = [:]
+
     @objc private func clearRecentFiles() {
         RecentFilesBuffer.shared.clear()
         ensureNativeMainMenu()
@@ -102,11 +109,40 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    func updateMenuCheckmarks(
+        darkGrid: Bool,
+        modelInfo: Bool,
+        wireframe: Bool,
+        xray: Bool,
+        smoothShading: Bool,
+        lightPanel: Bool,
+        measure: Bool,
+        orthographic: Bool
+    ) {
+        lastKnownStates = [
+            .toggleDarkGrid: darkGrid,
+            .toggleModelInfo: modelInfo,
+            .toggleWireframe: wireframe,
+            .toggleXRay: xray,
+            .toggleSmoothShading: smoothShading,
+            .toggleLightPanel: lightPanel,
+            .toggleMeasure: measure,
+            .toggleProjection: orthographic,
+        ]
+        applySavedCheckmarks()
+    }
+
+    private func applySavedCheckmarks() {
+        for (command, isOn) in lastKnownStates {
+            toggleMenuItems[command]?.state = isOn ? .on : .off
+        }
+    }
+
     private func ensureNativeMainMenu() {
         guard !isUpdatingMenu else { return }
         let items = NSApp.mainMenu?.items ?? []
 
-let recentTitles = RecentFilesBuffer.shared.urls.map {
+        let recentTitles = RecentFilesBuffer.shared.urls.map {
             $0.lastPathComponent
         }
         let recentMenuTitles =
@@ -133,6 +169,7 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
             isUpdatingMenu = true
             buildNativeMainMenu()
             NSApp.mainMenu?.delegate = self
+            applySavedCheckmarks()
             isUpdatingMenu = false
         }
     }
@@ -145,9 +182,11 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         if menu === NSApp.mainMenu {
             ensureNativeMainMenu()
         }
+        applySavedCheckmarks()
     }
 
     private func buildNativeMainMenu() {
+        toggleMenuItems.removeAll()
         let mainMenu = NSMenu()
 
         // 1. App Menu (StepViewer)
@@ -221,7 +260,6 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         addMenuItem(
             to: fileMenu, title: "Export Screenshot (PNG)...", key: "s",
             modifiers: [.command, .shift], command: .snapshot)
-        
 
         fileMenuItem.submenu = fileMenu
         mainMenu.addItem(fileMenuItem)
@@ -230,6 +268,7 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         let viewMenuItem = NSMenuItem(
             title: "View", action: nil, keyEquivalent: "")
         let viewMenu = NSMenu(title: "View")
+        viewMenu.delegate = self
 
         addMenuItem(
             to: viewMenu, title: "Toggle Dark Grid Background", key: "g",
@@ -244,9 +283,14 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         addMenuItem(
             to: viewMenu, title: "X-Ray Mode", key: "x", modifiers: [],
             command: .toggleXRay)
-        
-        addMenuItem(to: viewMenu, title: "Lighting & Color", key: "c", modifiers: [], command: .toggleLightPanel)
-        
+        addMenuItem(
+            to: viewMenu, title: "Smooth Shading", key: "s", modifiers: [],
+            command: .toggleSmoothShading)
+
+        addMenuItem(
+            to: viewMenu, title: "Lighting & Color", key: "c", modifiers: [],
+            command: .toggleLightPanel)
+
         addMenuItem(
             to: viewMenu, title: "Measure Distance", key: "m", modifiers: [],
             command: .toggleMeasure)
@@ -276,14 +320,10 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         addMenuItem(
             to: viewMenu, title: "Bottom", key: "6", modifiers: [],
             command: .cameraPreset(.bottom))
-
         viewMenuItem.submenu = viewMenu
         mainMenu.addItem(viewMenuItem)
-
         NSApp.mainMenu = mainMenu
-
     }
-
     private func addMenuItem(
         to menu: NSMenu,
         title: String,
@@ -300,15 +340,14 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
         item.target = self
         item.representedObject = command
         menu.addItem(item)
+        toggleMenuItems[command] = item
     }
-
     @objc private func handleMenuAction(_ sender: NSMenuItem) {
         guard let cmd = sender.representedObject as? ViewerMenuCommand else {
             return
         }
         NotificationCenter.default.post(name: .stepViewerCommand, object: cmd)
     }
-
     private func setupSingleKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) {
@@ -326,19 +365,16 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
             else {
                 return event
             }
-
             if self.onSingleKeyShortcut?(chars) == true {
                 return nil
             }
             return event
         }
     }
-
     private func bringWindowToFront(centerWindow: Bool) {
         NSRunningApplication.current.activate(options: [
             .activateAllWindows, .activateIgnoringOtherApps,
         ])
-
         for window in NSApp.windows where window.canBecomeMain {
             window.tabbingMode = .disallowed
             if window.isMiniaturized { window.deminiaturize(nil) }
@@ -349,127 +385,104 @@ let recentTitles = RecentFilesBuffer.shared.urls.map {
             window.makeKeyAndOrderFront(nil)
         }
     }
-
     func applicationShouldHandleReopen(
         _ sender: NSApplication, hasVisibleWindows flag: Bool
     ) -> Bool {
         bringWindowToFront(centerWindow: !flag)
         return true
     }
-
     func applicationShouldTerminateAfterLastWindowClosed(
         _ sender: NSApplication
     ) -> Bool {
         return true
     }
-
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool
     {
         return true
     }
-
     private func hideExtraMenus() {
         guard let mainMenu = NSApp.mainMenu else { return }
-        let allowedTitles: Set<String> = ["File", "Файл", "View", "Вид"]
+        let allowedTitles: Set = ["File", "Файл", "View", "Вид"]
         for index in 1..<mainMenu.items.count {
             let item = mainMenu.items[index]
             item.isHidden = !allowedTitles.contains(item.title)
         }
     }
-
     deinit {
         if let observer = recentObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }
-
 }
-
 // MARK: - App
-
 @main
 struct StepViewerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @ObservedObject private var recentFiles = RecentFilesBuffer.shared
-
     @State private var isImporting = false
     @State private var isExporting = false
     @State private var selectedFileURL: URL?
-
     @State private var showDarkGrid = false
     @State private var showModelInfo = false
-
     @State private var isWireframe = false
     @State private var isXRay = false
-    
+    @State private var isSmoothShading = false
     @State private var isOrthographic = false
     @State private var isMeasureMode = false
     @State private var isLightPanelVisible = false
     @State private var cameraPresetTrigger: CameraTrigger? = nil
     @State private var snapshotTrigger: UUID? = nil
-
     init() {
         UserDefaults.standard.set("manual", forKey: "AppleWindowTabbingMode")
-
         let rawArgs = Array(CommandLine.arguments.dropFirst())
         let userArgs = rawArgs.filter { arg in
             !arg.hasPrefix("-NSDocument") && !arg.hasPrefix("-psn_")
                 && !arg.hasPrefix("-Apple")
         }
-
         let isTerminal = ProcessInfo.processInfo.environment["TERM"] != nil
-
         if userArgs.contains("-h") || userArgs.contains("--help")
             || (isTerminal && userArgs.isEmpty)
         {
             Self.printHelp()
             exit(0)
         }
-
         if userArgs.contains("-o") || userArgs.contains("--output")
             || userArgs.contains("--export-dir")
         {
             Self.runHeadlessBatchConversion(args: userArgs)
             exit(0)
         }
-
         if let infoIndex = userArgs.firstIndex(where: {
             $0 == "-i" || $0 == "--info"
         }) {
             let fileIndex = userArgs.index(after: infoIndex)
             guard fileIndex < userArgs.endIndex else {
                 fputs(
-                    "Error: Missing file path after \(userArgs[infoIndex])\n",
+                    "Error: Missing file path after (userArgs[infoIndex])\n",
                     stderr)
                 exit(1)
             }
-
             let path = userArgs[fileIndex]
             let url = URL(fileURLWithPath: path)
             guard FileManager.default.fileExists(atPath: url.path) else {
-                fputs("Error: File not found at '\(path)'\n", stderr)
+                fputs("Error: File not found at '(path)'\n", stderr)
                 exit(1)
             }
-
             _ = NSApplication.shared
-
             guard let loaded = ModelAnalyzer.loadModel(from: url) else {
                 fputs(
-                    "Error: Unsupported or corrupted file '\(path)'\n", stderr)
+                    "Error: Unsupported or corrupted file '(path)'\n", stderr)
                 exit(1)
             }
-
             let stats =
                 loaded.precomputedStats
                 ?? ModelAnalyzer.calculateStats(for: loaded.node)
-            print("File: \(url.lastPathComponent)")
+            print("File: (url.lastPathComponent)")
             print(stats.formattedDescription)
             exit(0)
         }
     }
-
     // MARK: - Scene
-
     var body: some Scene {
         WindowGroup {
             ContentView(
@@ -480,6 +493,7 @@ struct StepViewerApp: App {
                 showModelInfo: $showModelInfo,
                 isWireframe: $isWireframe,
                 isXRay: $isXRay,
+                isSmoothShading: $isSmoothShading,
                 isOrthographic: $isOrthographic,
                 isMeasureMode: $isMeasureMode,
                 isLightPanelVisible: $isLightPanelVisible,
@@ -491,7 +505,16 @@ struct StepViewerApp: App {
                 appDelegate.onSingleKeyShortcut = { key in
                     handleSingleKey(key)
                 }
+                syncMenuCheckmarks()
             }
+            .onChange(of: showDarkGrid) { _ in syncMenuCheckmarks() }
+            .onChange(of: showModelInfo) { _ in syncMenuCheckmarks() }
+            .onChange(of: isWireframe) { _ in syncMenuCheckmarks() }
+            .onChange(of: isXRay) { _ in syncMenuCheckmarks() }
+            .onChange(of: isSmoothShading) { _ in syncMenuCheckmarks() }
+            .onChange(of: isLightPanelVisible) { _ in syncMenuCheckmarks() }
+            .onChange(of: isMeasureMode) { _ in syncMenuCheckmarks() }
+            .onChange(of: isOrthographic) { _ in syncMenuCheckmarks() }
             .onReceive(
                 NotificationCenter.default.publisher(for: .stepViewerCommand)
             ) { note in
@@ -502,7 +525,18 @@ struct StepViewerApp: App {
             }
         }
     }
-
+    private func syncMenuCheckmarks() {
+        appDelegate.updateMenuCheckmarks(
+            darkGrid: showDarkGrid,
+            modelInfo: showModelInfo,
+            wireframe: isWireframe,
+            xray: isXRay,
+            smoothShading: isSmoothShading,
+            lightPanel: isLightPanelVisible,
+            measure: isMeasureMode,
+            orthographic: isOrthographic
+        )
+    }
     private func applyCommand(_ cmd: ViewerMenuCommand) {
         switch cmd {
         case .about:
@@ -522,7 +556,9 @@ struct StepViewerApp: App {
             if isWireframe { isXRay = false }
         case .toggleXRay:
             isXRay.toggle()
-            if isWireframe { isWireframe = false }
+            if isXRay { isWireframe = false }
+        case .toggleSmoothShading:
+            isSmoothShading.toggle()
         case .toggleMeasure:
             isMeasureMode.toggle()
         case .toggleProjection:
@@ -535,7 +571,6 @@ struct StepViewerApp: App {
             isLightPanelVisible.toggle()
         }
     }
-
     private func handleSingleKey(_ key: String) -> Bool {
         switch key {
         case "1":
@@ -556,6 +591,8 @@ struct StepViewerApp: App {
             applyCommand(.toggleWireframe)
         case "x":
             applyCommand(.toggleXRay)
+        case "s":
+            applyCommand(.toggleSmoothShading)
         case "c":
             applyCommand(.toggleLightPanel)
         case "m":

@@ -1,6 +1,8 @@
 import SceneKit
 import SwiftUI
 import simd
+import ModelIO
+import SceneKit.ModelIO
 
 enum CameraPreset: Equatable {
     case isometric
@@ -34,6 +36,7 @@ struct InteractiveSceneView: NSViewRepresentable {
     var isMeasureMode: Bool
     var isWireframe: Bool
     var isXRay: Bool
+    var isSmoothShading: Bool
     let hasOwnColors: Bool
     var isOrthographic: Bool
     var cameraPresetTrigger: CameraTrigger?
@@ -46,7 +49,7 @@ struct InteractiveSceneView: NSViewRepresentable {
         let scnView = SCNView()
         scnView.scene = scene
         scnView.allowsCameraControl = true
-        scnView.autoenablesDefaultLighting = true
+        scnView.autoenablesDefaultLighting = false
         scnView.antialiasingMode = .multisampling4X
 
         let clickRecognizer = NSClickGestureRecognizer(
@@ -69,16 +72,32 @@ struct InteractiveSceneView: NSViewRepresentable {
     }
 
     func updateNSView(_ scnView: SCNView, context: Context) {
-        if scnView.scene !== scene {
+        let isNewScene = (scnView.scene !== scene)
+        if isNewScene {
             scnView.scene = scene
             context.coordinator.invalidateSnapCache()
+            context.coordinator.lastSmoothShadingState = nil
             if let mainCam = scene.rootNode.childNode(
                 withName: "MainCamera", recursively: false)
             {
                 scnView.pointOfView = mainCam
-                let (center, _, _) = computeModelWorldBounds(in: scene)
+                let (center, _, radius) = computeModelWorldBounds(in: scene)
+                let safeRadius = max(1.0, radius)
                 scnView.defaultCameraController.target = center
+
+ 
+                if let camera = mainCam.camera {
+                    camera.wantsHDR = true
+                    camera.wantsExposureAdaptation = false
+ 
+                    camera.screenSpaceAmbientOcclusionIntensity = 0.45
+                    camera.screenSpaceAmbientOcclusionRadius = safeRadius * 0.02
+                    camera.screenSpaceAmbientOcclusionBias = 0.015
+                    camera.screenSpaceAmbientOcclusionDepthThreshold = 0.2
+                    camera.screenSpaceAmbientOcclusionNormalThreshold = 0.3
+                }
             }
+            ensureStudioLighting(in: scene)
         }
 
         context.coordinator.isMeasureMode = isMeasureMode
@@ -91,13 +110,18 @@ struct InteractiveSceneView: NSViewRepresentable {
             context.coordinator.clearHoverMarker()
         }
 
+ 
+        if isNewScene || context.coordinator.lastSmoothShadingState != isSmoothShading {
+            context.coordinator.lastSmoothShadingState = isSmoothShading
+            applySmoothShading(in: scene, enabled: isSmoothShading)
+        }
+
         applyShadingModes(
             in: scene,
             wireframe: isWireframe,
             xray: isXRay,
             hasOwnColors: hasOwnColors
         )
-
 
         let activeCamNode =
             scnView.pointOfView
@@ -130,6 +154,42 @@ struct InteractiveSceneView: NSViewRepresentable {
             }
         }
     }
+
+
+    private func ensureStudioLighting(in scene: SCNScene) {
+        var hasLights = false
+        scene.rootNode.enumerateHierarchy { node, _ in
+            if node.light != nil { hasLights = true }
+        }
+        guard !hasLights else { return }
+
+ 
+        let keyLight = SCNLight()
+        keyLight.type = .directional
+        keyLight.intensity = 950
+        let keyNode = SCNNode()
+        keyNode.light = keyLight
+        keyNode.eulerAngles = SCNVector3(-CGFloat.pi / 4.0, -CGFloat.pi / 5.0, 0)
+        scene.rootNode.addChildNode(keyNode)
+
+ 
+        let fillLight = SCNLight()
+        fillLight.type = .directional
+        fillLight.intensity = 280
+        let fillNode = SCNNode()
+        fillNode.light = fillLight
+        fillNode.eulerAngles = SCNVector3(0.1, CGFloat.pi * 0.65, 0)
+        scene.rootNode.addChildNode(fillNode)
+
+ 
+        let ambientLight = SCNLight()
+        ambientLight.type = .ambient
+        ambientLight.intensity = 420
+        let ambientNode = SCNNode()
+        ambientNode.light = ambientLight
+        scene.rootNode.addChildNode(ambientNode)
+    }
+
 
 private func computeModelWorldBounds(in scene: SCNScene) -> (
         center: SCNVector3, size: SCNVector3, radius: CGFloat
@@ -212,43 +272,18 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
             for material in geometry.materials {
                 if material.lightingModel == .constant { continue }
 
+ 
+                if material.value(forKey: "origLightingModel") == nil {
+                    material.setValue(material.lightingModel.rawValue, forKey: "origLightingModel")
+                }
+
                 if #available(macOS 11.0, *) {
                     material.fillMode = wireframe ? .lines : .fill
                 }
 
-                /*if xray {
-                    material.transparency = 0.45
-                    material.writesToDepthBuffer = false
-
-                    let isUserTinted = (material.value(forKey: "origDiffuse") != nil)
-
-                    if hasOwnColors || isUserTinted {
-                        // Сохраняем свой цвет/текстуру, без синего тонирования
-                        material.isDoubleSided = false
-                        material.multiply.contents = NSColor.white
-                        material.emission.contents = NSColor.black
-                        material.emission.intensity = 0.0
-                    } else {
-                        // Бесцветные модели (STL, BREP и т.д.): строго как в вашем оригинале
-                        material.isDoubleSided = true
-                        material.multiply.contents = NSColor(
-                            red: 0.35, green: 0.62, blue: 0.95, alpha: 1.0
-                        )
-                        material.emission.contents = NSColor(
-                            red: 0.10, green: 0.35, blue: 0.85, alpha: 1.0
-                        )
-                        material.emission.intensity = 0.45
-                    }
-                } else {
-                    // Полный возврат в исходное состояние (как в вашем оригинале)
-                    material.transparency = 1.0
-                    material.writesToDepthBuffer = true
-                    material.isDoubleSided = true
-                    material.multiply.contents = NSColor.white
-                    material.emission.contents = NSColor.black
-                    material.emission.intensity = 0.0
-                } */
                 if xray {
+ 
+                    material.lightingModel = .blinn
                     material.transparency = 0.35
                     material.writesToDepthBuffer = false
 
@@ -275,6 +310,10 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                         material.emission.intensity = 0.45
                     }
                 } else {
+ 
+                    if let rawModel = material.value(forKey: "origLightingModel") as? String {
+                        material.lightingModel = SCNMaterial.LightingModel(rawValue: rawModel)
+                    }
                     material.transparency = 1.0
                     material.transparencyMode = .default
                     material.blendMode = .replace
@@ -284,9 +323,142 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                     material.emission.contents = NSColor.black
                     material.emission.intensity = 0.0
                 }
-
             }
         }
+    }
+    
+    private func computeSmoothNormals(for geometry: SCNGeometry, angleThresholdDegrees: Float) -> SCNGeometrySource? {
+        guard let vertexSource = geometry.sources(for: .vertex).first else { return nil }
+        
+        let vertexCount = vertexSource.vectorCount
+        guard vertexCount > 0 else { return nil }
+        
+ 
+        var positions = [SIMD3<Float>](repeating: .zero, count: vertexCount)
+        vertexSource.data.withUnsafeBytes { rawBuffer in
+            let basePtr = rawBuffer.baseAddress!
+            for i in 0..<vertexCount {
+                let offset = vertexSource.dataOffset + i * vertexSource.dataStride
+                let floatPtr = basePtr.advanced(by: offset).assumingMemoryBound(to: Float.self)
+                positions[i] = SIMD3<Float>(floatPtr[0], floatPtr[1], floatPtr[2])
+            }
+        }
+        
+ 
+        var triangleIndices: [(Int, Int, Int)] = []
+        for element in geometry.elements where element.primitiveType == .triangles {
+            let count = element.primitiveCount
+            let bpi = element.bytesPerIndex
+            element.data.withUnsafeBytes { rawBuffer in
+                let basePtr = rawBuffer.baseAddress!
+                for t in 0..<count {
+                    func readIndex(_ idx: Int) -> Int {
+                        let offset = idx * bpi
+                        switch bpi {
+                        case 2: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt16.self).pointee)
+                        case 4: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt32.self).pointee)
+                        default: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt8.self).pointee)
+                        }
+                    }
+                    triangleIndices.append((readIndex(t * 3), readIndex(t * 3 + 1), readIndex(t * 3 + 2)))
+                }
+            }
+        }
+        
+        guard !triangleIndices.isEmpty else { return nil }
+        
+ 
+        struct WeldKey: Hashable {
+            let x: Int64, y: Int64, z: Int64
+            init(_ v: SIMD3<Float>) {
+                x = Int64((v.x * 10000.0).rounded())
+                y = Int64((v.y * 10000.0).rounded())
+                z = Int64((v.z * 10000.0).rounded())
+            }
+        }
+        
+ 
+        var weldedMap: [WeldKey: [(triIndex: Int, normal: SIMD3<Float>)]] = [:]
+        var faceNormals = [SIMD3<Float>](repeating: .zero, count: triangleIndices.count)
+        
+        for (tIdx, (i0, i1, i2)) in triangleIndices.enumerated() {
+            let p0 = positions[i0], p1 = positions[i1], p2 = positions[i2]
+            let crossProd = simd_cross(p1 - p0, p2 - p0)
+            let len = simd_length(crossProd)
+            let unitN = len > 1e-8 ? (crossProd / len) : SIMD3<Float>(0, 1, 0)
+            faceNormals[tIdx] = unitN
+            
+ 
+            for idx in [i0, i1, i2] {
+                weldedMap[WeldKey(positions[idx]), default: []].append((tIdx, crossProd))
+            }
+        }
+        
+ 
+        let cosThreshold = cos(angleThresholdDegrees * .pi / 180.0)
+        var outNormals = [SIMD3<Float>](repeating: SIMD3<Float>(0, 1, 0), count: vertexCount)
+        
+        for (tIdx, (i0, i1, i2)) in triangleIndices.enumerated() {
+            let baseN = faceNormals[tIdx]
+            for idx in [i0, i1, i2] {
+                let neighbors = weldedMap[WeldKey(positions[idx])] ?? []
+                var sum = SIMD3<Float>.zero
+                for (nTriIdx, weightedN) in neighbors {
+                    if simd_dot(baseN, faceNormals[nTriIdx]) >= cosThreshold {
+                        sum += weightedN
+                    }
+                }
+                let sLen = simd_length(sum)
+                outNormals[idx] = sLen > 1e-8 ? (sum / sLen) : baseN
+            }
+        }
+        
+        let scnNormals = outNormals.map { SCNVector3($0.x, $0.y, $0.z) }
+        return SCNGeometrySource(normals: scnNormals)
+    }
+
+
+    private func applySmoothShading(in scene: SCNScene, enabled: Bool) {
+        guard let modelNode = scene.rootNode.childNode(
+            withName: "LoadedModelRoot", recursively: false
+        ) else { return }
+
+        modelNode.enumerateHierarchy { node, _ in
+            if node.name == "ExtrusionPaths" || node.name == "TravelPaths" { return }
+            guard let geo = node.geometry else { return }
+
+ 
+            if node.value(forKey: "origNormalsSource") == nil,
+               let origNormal = geo.sources(for: .normal).first {
+                node.setValue(origNormal, forKey: "origNormalsSource")
+            }
+
+            if enabled {
+                if node.value(forKey: "smoothNormalsSource") == nil {
+                    if let smoothNormal = computeSmoothNormals(for: geo, angleThresholdDegrees: 30.0) {
+                        node.setValue(smoothNormal, forKey: "smoothNormalsSource")
+                    }
+                }
+
+                if let smoothNormal = node.value(forKey: "smoothNormalsSource") as? SCNGeometrySource {
+                    replaceNormalSource(on: node, with: smoothNormal)
+                }
+            }
+ else {
+ 
+                if let origNormal = node.value(forKey: "origNormalsSource") as? SCNGeometrySource {
+                    replaceNormalSource(on: node, with: origNormal)
+                }
+            }
+        }
+    }
+
+    private func replaceNormalSource(on node: SCNNode, with normalSource: SCNGeometrySource) {
+        guard let geo = node.geometry else { return }
+        let otherSources = geo.sources.filter { $0.semantic != .normal }
+        let newGeo = SCNGeometry(sources: otherSources + [normalSource], elements: geo.elements)
+        newGeo.materials = geo.materials
+        node.geometry = newGeo
     }
 
 
@@ -391,6 +563,7 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
         var isMeasureMode: Bool
         var isWireframe: Bool
         var isXRay: Bool
+        var lastSmoothShadingState: Bool?
         var onPointPicked: (SnapResult) -> Void
         var onSnapHover: ((SnapResult?) -> Void)?
         var lastCameraTriggerID: UUID?

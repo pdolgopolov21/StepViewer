@@ -94,35 +94,64 @@ enum ModelAnalyzer {
     static func loadNode(from url: URL) -> SCNNode? {
         let ext = url.pathExtension.lowercased()
         switch ext {
-        case "step", "stp":
+        case "step", "stp", "igs", "iges", "brep":
             return StepLoader.loadStepFile(
                 atPath: url.path, progressHandler: nil)?.node
 
-        case "stl", "obj", "3ds", "dae", "ply":
+        case "dae":
+ 
+            guard let daeScene = try? SCNScene(url: url, options: [
+                .checkConsistency: false,
+                .flattenScene: false
+            ]) else { return nil }
+
+            let rootNode = SCNNode()
+            for child in daeScene.rootNode.childNodes {
+ 
+                if child.camera != nil || child.light != nil { continue }
+                rootNode.addChildNode(child.clone())
+            }
+            return rootNode
+
+        case "stl", "obj", "3ds", "ply":
             let asset = MDLAsset(url: url)
             guard asset.count > 0 else { return nil }
             asset.loadTextures()
-            let node = SCNNode(mdlObject: asset.object(at: 0))
-            let gray = NSColor(white: 0.62, alpha: 1.0)
-            let mat = SCNMaterial()
-            mat.diffuse.contents = gray
-            mat.lightingModel = .blinn
-            mat.specular.contents = NSColor(white: 0.25, alpha: 1.0)
-            mat.isDoubleSided = true
-            node.enumerateChildNodes { child, _ in
+
+            let rootNode = SCNNode()
+            for i in 0..<asset.count {
+                let childNode = SCNNode(mdlObject: asset.object(at: i))
+                rootNode.addChildNode(childNode)
+            }
+
+            let lightGray = NSColor(white: 0.94, alpha: 1.0)
+            let defaultMat = SCNMaterial()
+            defaultMat.diffuse.contents = lightGray
+            defaultMat.lightingModel = .physicallyBased
+            defaultMat.roughness.contents = 0.65
+            defaultMat.metalness.contents = 0.0
+
+            let isColorlessFormat = (ext == "stl" || ext == "ply" || ext == "3ds")
+
+            rootNode.enumerateHierarchy { child, _ in
                 guard let geo = child.geometry else { return }
-                if geo.materials.isEmpty {
-                    geo.materials = [mat]
+
+                if isColorlessFormat || geo.materials.isEmpty {
+                    geo.materials = [defaultMat]
                 } else {
+ 
                     for m in geo.materials {
-                        if let c = m.diffuse.contents as? NSColor,
-                           c.redComponent > 0.95, c.greenComponent > 0.95, c.blueComponent > 0.95 {
-                            m.diffuse.contents = gray
+                        if m.diffuse.contents == nil {
+                            m.diffuse.contents = lightGray
+                        } else if let nsColor = m.diffuse.contents as? NSColor,
+                                  let rgb = nsColor.usingColorSpace(.sRGB),
+                                  rgb.redComponent > 0.95 && rgb.greenComponent > 0.95 && rgb.blueComponent > 0.95 {
+                            m.diffuse.contents = lightGray
                         }
                     }
                 }
             }
-            return node
+            return rootNode
 
         case "gcode", "nc", "tap":
             return GCodeLoader.load(from: url)
@@ -132,17 +161,18 @@ enum ModelAnalyzer {
 
         case "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl":
             return GerberLoader.load(from: url)
-            
+
         case "3mf":
-                    return ThreeMFLoader.load(from: url)
+            return ThreeMFLoader.load(from: url)
 
         case "wrl":
-                    return VRMLLoader.load(from: url)
+            return VRMLLoader.load(from: url)
 
         default:
             return nil
         }
     }
+
 
     static func computeWorldBounds(for node: SCNNode) -> (
         min: SCNVector3, max: SCNVector3

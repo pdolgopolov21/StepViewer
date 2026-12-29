@@ -29,6 +29,7 @@ struct ContentView: View {
     
     @Binding var isWireframe: Bool
     @Binding var isXRay: Bool
+    @Binding var isSmoothShading: Bool
     @Binding var isOrthographic: Bool
     @Binding var isMeasureMode: Bool
     @Binding var isLightPanelVisible: Bool
@@ -136,68 +137,11 @@ struct ContentView: View {
         Self.lineExtensions.contains(url.pathExtension.lowercased())
     }
     
-        /*private func applyLighting(intensity: Float) {
-        let base = CGFloat(intensity)
-
-        // 1. Key light — направленный (directional), даёт объём и тени
-        if let keyNode = scene.rootNode.childNode(withName: "KeyLight", recursively: false) {
-            keyNode.light?.intensity = max(300, base * 900)
-        } else {
-            let light = SCNLight()
-            light.type = .directional
-            light.intensity = max(300, base * 900)
-            light.color = NSColor.white
-            light.castsShadow = false
-            let node = SCNNode()
-            node.name = "KeyLight"
-            node.light = light
-            // Направление света: сверху-спереди-справа
-            node.eulerAngles = SCNVector3(-CGFloat.pi / 4, CGFloat.pi / 4, 0)
-            scene.rootNode.addChildNode(node)
-        }
-
-        // 2. Fill light — мягкий заполняющий (omni), чтобы тени не были чёрными
-        if let fillNode = scene.rootNode.childNode(withName: "FillLight", recursively: false) {
-            fillNode.light?.intensity = max(150, base * 400)
-        } else {
-            let fill = SCNLight()
-            fill.type = .omni
-            fill.intensity = max(150, base * 400)
-            fill.color = NSColor(white: 0.85, alpha: 1.0)
-            fill.attenuationStartDistance = 0
-            fill.attenuationEndDistance = 0
-            let node = SCNNode()
-            node.name = "FillLight"
-            node.light = fill
-            node.position = SCNVector3(-80, 60, -80) // с противоположной стороны
-            scene.rootNode.addChildNode(node)
-        }
-
-        // 3. Ambient — базовый минимум, чтобы силуэт всегда читался
-        if let ambientNode = scene.rootNode.childNode(withName: "AmbientLight", recursively: false) {
-            ambientNode.light?.intensity = max(250, base * 300)
-        } else {
-            let ambient = SCNLight()
-            ambient.type = .ambient
-            ambient.intensity = max(250, base * 300)
-            ambient.color = NSColor(white: 0.85, alpha: 1.0)
-            let node = SCNNode()
-            node.name = "AmbientLight"
-            node.light = ambient
-            scene.rootNode.addChildNode(node)
-        }
-        
-        if let url = currentFileURL, isLineFormat(url),
-           let modelRoot = scene.rootNode.childNode(withName: "LoadedModelRoot", recursively: false) {
-            applyConstantLineBrightness(intensity: intensity, in: modelRoot)
-        }
-
-    } */
     
     private func applyLighting(intensity: Float) {
         let base = CGFloat(intensity)
 
-        // 1. Key Light — основной направленный свет сверху-спереди-справа
+ 
         if let keyNode = scene.rootNode.childNode(withName: "KeyLight", recursively: false) {
             keyNode.light?.intensity = max(400, base * 1050)
         } else {
@@ -213,15 +157,15 @@ struct ContentView: View {
             scene.rootNode.addChildNode(node)
         }
 
-        // 2. Fill Light — направленный заполняющий свет с противоположной стороны (ниже по интенсивности)
-        // Замена .omni на .directional дает четкий градиент между соседними гранями
+ 
+ 
         if let fillNode = scene.rootNode.childNode(withName: "FillLight", recursively: false) {
             fillNode.light?.intensity = max(120, base * 320)
         } else {
             let fill = SCNLight()
             fill.type = .directional
             fill.intensity = max(120, base * 320)
-            fill.color = NSColor(srgbRed: 0.88, green: 0.92, blue: 1.0, alpha: 1.0) // слегка холодный оттенок
+            fill.color = NSColor(srgbRed: 0.88, green: 0.92, blue: 1.0, alpha: 1.0) 
             fill.castsShadow = false
             let node = SCNNode()
             node.name = "FillLight"
@@ -230,7 +174,7 @@ struct ContentView: View {
             scene.rootNode.addChildNode(node)
         }
 
-        // 3. Rim Light — контровой свет сзади-сверху, отделяющий ребра и силуэт от фона
+ 
         if let rimNode = scene.rootNode.childNode(withName: "RimLight", recursively: false) {
             rimNode.light?.intensity = max(180, base * 450)
         } else {
@@ -246,7 +190,7 @@ struct ContentView: View {
             scene.rootNode.addChildNode(node)
         }
 
-        // 4. Ambient — минимальный фоновый свет, чтобы тени были глубокими, а грани не сливались
+ 
         if let ambientNode = scene.rootNode.childNode(withName: "AmbientLight", recursively: false) {
             ambientNode.light?.intensity = max(70, base * 110)
         } else {
@@ -338,6 +282,7 @@ struct ContentView: View {
                 isMeasureMode: isMeasureMode,
                 isWireframe: isWireframe,
                 isXRay: isXRay,
+                isSmoothShading: isSmoothShading,
                 hasOwnColors: currentFileURL.map { formatHasOwnColors($0) } ?? false,
                 isOrthographic: isOrthographic,
                 cameraPresetTrigger: cameraPresetTrigger,
@@ -1075,25 +1020,21 @@ struct ContentView: View {
         
         applyLighting(intensity: Float(lightIntensity))
         
+        let hasOwnColors = currentFileURL.map { formatHasOwnColors($0) } ?? false
+
         modelNode.enumerateHierarchy { node, _ in
             guard let geometry = node.geometry else { return }
             for material in geometry.materials where material.lightingModel != .constant {
+ 
+ 
+                if !hasOwnColors && !isTintUserApplied {
+                    material.diffuse.contents = NSColor(white: 0.76, alpha: 1.0)
+                }
                 if material.specular.contents as? NSColor == NSColor.black || material.specular.contents == nil {
-                    material.specular.contents = NSColor(white: 0.28, alpha: 1.0)
-                    material.shininess = 0.25
+                    material.specular.contents = NSColor(white: 0.22, alpha: 1.0)
+                    material.shininess = 0.2
                 }
             }
-        }
-        
-//        let hasOwnColors = currentFileURL.map { formatHasOwnColors($0) } ?? false
-//        if !hasOwnColors && isTintUserApplied {
-//            applyTint(color: tintNSColor)
-//        }
-        
-        
-        let hasOwnColors = currentFileURL.map { formatHasOwnColors($0) } ?? false
-        if !hasOwnColors && isTintUserApplied {
-            applyTint(color: tintNSColor)
         }
         
     }
