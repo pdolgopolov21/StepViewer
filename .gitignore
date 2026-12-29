@@ -17,9 +17,12 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
+StepViewer-v1.3.0-arm64.dmg
+
 # Build & Packaging Artifacts
 *.dmg
 dmg_staging/
+dmg-root/
 
 # Icons & Helper Scripts
 AppIcon.icns

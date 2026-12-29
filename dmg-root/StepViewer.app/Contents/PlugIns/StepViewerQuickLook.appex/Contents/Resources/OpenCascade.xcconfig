@@ -1,0 +1,21 @@
+//
+//  OpenCascade.xcconfig
+//  StepViewer
+//
+//  Created by Pavel Dolgopolov on 24.12.2026.
+//
+
+// Configuration settings file format documentation can be found at:
+// https://apple.com
+
+// arm64 использует Homebrew (/opt/homebrew), x86_64 — локальный vendor
+OCCT_ROOT[arch=arm64] = /opt/homebrew/opt/opencascade
+OCCT_ROOT[arch=x86_64] = $(SRCROOT)/vendor/occt-x86_64
+
+HEADER_SEARCH_PATHS = $(inherited) "$(OCCT_ROOT)/include/opencascade" "$(OCCT_ROOT)/include"
+LIBRARY_SEARCH_PATHS = $(inherited) "$(OCCT_ROOT)/lib"
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
+
+OTHER_LDFLAGS = $(inherited) -lTKernel -lTKMath -lTKBRep -lTKTopAlgo -lTKMesh -lTKXSBase -lTKDESTEP -lTKDE -lTKXCAF -lTKLCAF -lTKCAF -lTKCDF -lTKG2d -lTKG3d -lTKGeomBase -lTKGeomAlgo -lTKDEIGES -lTKShHealing
+
+SWIFT_OBJC_BRIDGING_HEADER = StepViewer/StepViewer-Bridging-Header.h

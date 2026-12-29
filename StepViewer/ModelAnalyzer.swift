@@ -127,9 +127,13 @@ enum ModelAnalyzer {
             let lightGray = NSColor(white: 0.94, alpha: 1.0)
             let defaultMat = SCNMaterial()
             defaultMat.diffuse.contents = lightGray
-            defaultMat.lightingModel = .physicallyBased
+           // defaultMat.lightingModel = .physicallyBased
             defaultMat.roughness.contents = 0.65
             defaultMat.metalness.contents = 0.0
+            
+            defaultMat.lightingModel = .blinn
+            defaultMat.specular.contents = NSColor(white: 0.50, alpha: 1.0)
+            defaultMat.shininess = 0.18
 
             let isColorlessFormat = (ext == "stl" || ext == "ply" || ext == "3ds")
 

@@ -85,19 +85,15 @@ struct InteractiveSceneView: NSViewRepresentable {
                 let safeRadius = max(1.0, radius)
                 scnView.defaultCameraController.target = center
 
- 
                 if let camera = mainCam.camera {
                     camera.wantsHDR = true
                     camera.wantsExposureAdaptation = false
- 
-                    camera.screenSpaceAmbientOcclusionIntensity = 0.45
-                    camera.screenSpaceAmbientOcclusionRadius = safeRadius * 0.02
-                    camera.screenSpaceAmbientOcclusionBias = 0.015
-                    camera.screenSpaceAmbientOcclusionDepthThreshold = 0.2
-                    camera.screenSpaceAmbientOcclusionNormalThreshold = 0.3
+                    camera.screenSpaceAmbientOcclusionIntensity = 0.0 
                 }
+
             }
             ensureStudioLighting(in: scene)
+   
         }
 
         context.coordinator.isMeasureMode = isMeasureMode
@@ -110,8 +106,7 @@ struct InteractiveSceneView: NSViewRepresentable {
             context.coordinator.clearHoverMarker()
         }
 
- 
-        if isNewScene || context.coordinator.lastSmoothShadingState != isSmoothShading {
+if isNewScene || context.coordinator.lastSmoothShadingState != isSmoothShading {
             context.coordinator.lastSmoothShadingState = isSmoothShading
             applySmoothShading(in: scene, enabled: isSmoothShading)
         }
@@ -155,43 +150,251 @@ struct InteractiveSceneView: NSViewRepresentable {
         }
     }
 
-
-    private func ensureStudioLighting(in scene: SCNScene) {
+private func ensureStudioLighting(in scene: SCNScene) {
         var hasLights = false
         scene.rootNode.enumerateHierarchy { node, _ in
             if node.light != nil { hasLights = true }
         }
         guard !hasLights else { return }
 
- 
-        let keyLight = SCNLight()
+let keyLight = SCNLight()
         keyLight.type = .directional
-        keyLight.intensity = 950
+        keyLight.intensity = 900
         let keyNode = SCNNode()
         keyNode.light = keyLight
         keyNode.eulerAngles = SCNVector3(-CGFloat.pi / 4.0, -CGFloat.pi / 5.0, 0)
         scene.rootNode.addChildNode(keyNode)
 
- 
-        let fillLight = SCNLight()
+let fillLight = SCNLight()
         fillLight.type = .directional
-        fillLight.intensity = 280
+        fillLight.intensity = 520
         let fillNode = SCNNode()
         fillNode.light = fillLight
-        fillNode.eulerAngles = SCNVector3(0.1, CGFloat.pi * 0.65, 0)
+        fillNode.eulerAngles = SCNVector3(CGFloat.pi / 5.0, CGFloat.pi * 0.65, 0)
         scene.rootNode.addChildNode(fillNode)
 
- 
-        let ambientLight = SCNLight()
+let ambientLight = SCNLight()
         ambientLight.type = .ambient
-        ambientLight.intensity = 420
+        ambientLight.intensity = 450
         let ambientNode = SCNNode()
         ambientNode.light = ambientLight
         scene.rootNode.addChildNode(ambientNode)
     }
 
+    private func buildCreaseEdgesNode(for geometry: SCNGeometry, angleThresholdDegrees: Float = 32.0) -> SCNNode? {
+        guard let vertexSource = geometry.sources(for: .vertex).first else { return nil }
+        let vertexCount = vertexSource.vectorCount
+        guard vertexCount > 0 else { return nil }
 
-private func computeModelWorldBounds(in scene: SCNScene) -> (
+        var positions = [SIMD3<Float>](repeating: .zero, count: vertexCount)
+        vertexSource.data.withUnsafeBytes { rawBuffer in
+            guard let basePtr = rawBuffer.baseAddress else { return }
+            for i in 0..<vertexCount {
+                let offset = vertexSource.dataOffset + i * vertexSource.dataStride
+                let ptr = basePtr.advanced(by: offset).assumingMemoryBound(to: Float.self)
+                positions[i] = SIMD3<Float>(ptr[0], ptr[1], ptr[2])
+            }
+        }
+
+        let (bMin, bMax) = geometry.boundingBox
+        let diag = simd_length(SIMD3<Float>(
+            Float(bMax.x - bMin.x),
+            Float(bMax.y - bMin.y),
+            Float(bMax.z - bMin.z)
+        ))
+        let safeDiag = max(diag, 1e-4)
+        let weldScale: Float = 100_000.0 / safeDiag
+ 
+        let surfaceOffset: Float = 0.0
+
+        var triangles: [(Int, Int, Int)] = []
+        for element in geometry.elements where element.primitiveType == .triangles {
+            let bpi = element.bytesPerIndex
+            element.data.withUnsafeBytes { rawBuffer in
+                guard let basePtr = rawBuffer.baseAddress else { return }
+                for t in 0..<element.primitiveCount {
+                    func idx(_ k: Int) -> Int {
+                        let off = (t * 3 + k) * bpi
+                        switch bpi {
+                        case 2: return Int(basePtr.advanced(by: off).assumingMemoryBound(to: UInt16.self).pointee)
+                        case 4: return Int(basePtr.advanced(by: off).assumingMemoryBound(to: UInt32.self).pointee)
+                        default: return Int(basePtr.advanced(by: off).assumingMemoryBound(to: UInt8.self).pointee)
+                        }
+                    }
+                    triangles.append((idx(0), idx(1), idx(2)))
+                }
+            }
+        }
+
+        struct WeldKey: Hashable {
+            let x: Int64, y: Int64, z: Int64
+            init(_ v: SIMD3<Float>, scale: Float) {
+                x = Int64((v.x * scale).rounded())
+                y = Int64((v.y * scale).rounded())
+                z = Int64((v.z * scale).rounded())
+            }
+        }
+        struct EdgeKey: Hashable {
+            let a: WeldKey, b: WeldKey
+            init(_ p1: SIMD3<Float>, _ p2: SIMD3<Float>, scale: Float) {
+                let k1 = WeldKey(p1, scale: scale), k2 = WeldKey(p2, scale: scale)
+                if (k1.x, k1.y, k1.z) < (k2.x, k2.y, k2.z) { a = k1; b = k2 } else { a = k2; b = k1 }
+            }
+        }
+
+        var edgeFaces: [EdgeKey: [(p0: SIMD3<Float>, p1: SIMD3<Float>, normal: SIMD3<Float>)]] = [:]
+        for (i0, i1, i2) in triangles {
+            guard i0 < vertexCount, i1 < vertexCount, i2 < vertexCount else { continue }
+            let p0 = positions[i0], p1 = positions[i1], p2 = positions[i2]
+            let crossP = simd_cross(p1 - p0, p2 - p0)
+            let len = simd_length(crossP)
+            guard len > 1e-12 else { continue }
+            let n = crossP / len
+
+            for (u, v) in [(p0, p1), (p1, p2), (p2, p0)] {
+                edgeFaces[EdgeKey(u, v, scale: weldScale), default: []].append((u, v, n))
+            }
+        }
+
+        let cosLimit = cos(angleThresholdDegrees * .pi / 180.0)
+        var lineVertices: [SCNVector3] = []
+        var lineIndices: [UInt32] = []
+
+        for (_, faces) in edgeFaces {
+            let isCrease = faces.count == 1 || (faces.count >= 2 && simd_dot(faces[0].normal, faces[1].normal) < cosLimit)
+            guard isCrease else { continue }
+
+            var avgNormal = faces[0].normal
+            if faces.count >= 2 {
+                let sum = faces[0].normal + faces[1].normal
+                let sLen = simd_length(sum)
+                if sLen > 1e-6 { avgNormal = sum / sLen }
+            }
+
+            let v0 = faces[0].p0 + avgNormal * surfaceOffset
+            let v1 = faces[0].p1 + avgNormal * surfaceOffset
+
+            let baseIdx = UInt32(lineVertices.count)
+            lineVertices.append(SCNVector3(v0.x, v0.y, v0.z))
+            lineVertices.append(SCNVector3(v1.x, v1.y, v1.z))
+            lineIndices.append(baseIdx)
+            lineIndices.append(baseIdx + 1)
+        }
+
+        guard !lineIndices.isEmpty else { return nil }
+
+let outVertexSource = SCNGeometrySource(vertices: lineVertices)
+        let lineElement = SCNGeometryElement(indices: lineIndices, primitiveType: .line)
+        let lineGeo = SCNGeometry(sources: [outVertexSource], elements: [lineElement])
+
+        let lineMat = SCNMaterial()
+        lineMat.lightingModel = .constant
+        lineMat.diffuse.contents = NSColor(white: 0.08, alpha: 0.95)
+        lineMat.writesToDepthBuffer = false
+        lineMat.readsFromDepthBuffer = true
+        lineMat.shaderModifiers = [
+            .geometry: """
+            #pragma body
+            float4 clipPos = scn_node.modelViewProjectionTransform * float4(_geometry.position.xyz, 1.0);
+            float bias = 0.002 * clipPos.w;
+            float4 viewPos = scn_node.modelViewTransform * float4(_geometry.position.xyz, 1.0);
+            viewPos.z += abs(viewPos.z) * 0.0025;
+            _geometry.position.xyz = (scn_node.inverseModelViewTransform * viewPos).xyz;
+            """
+        ]
+        lineGeo.materials = [lineMat]
+
+let edgeNode = SCNNode(geometry: lineGeo)
+        edgeNode.name = "CreaseEdgesOverlay"
+        edgeNode.renderingOrder = 10
+        return edgeNode
+    }
+
+private func computeSmoothNormals(for geometry: SCNGeometry, angleThresholdDegrees: Float) -> SCNGeometrySource? {
+        guard let vertexSource = geometry.sources(for: .vertex).first else { return nil }
+        
+        let vertexCount = vertexSource.vectorCount
+        guard vertexCount > 0 else { return nil }
+
+var positions = [SIMD3<Float>](repeating: .zero, count: vertexCount)
+        vertexSource.data.withUnsafeBytes { rawBuffer in
+            let basePtr = rawBuffer.baseAddress!
+            for i in 0..<vertexCount {
+                let offset = vertexSource.dataOffset + i * vertexSource.dataStride
+                let floatPtr = basePtr.advanced(by: offset).assumingMemoryBound(to: Float.self)
+                positions[i] = SIMD3<Float>(floatPtr[0], floatPtr[1], floatPtr[2])
+            }
+        }
+
+var triangleIndices: [(Int, Int, Int)] = []
+        for element in geometry.elements where element.primitiveType == .triangles {
+            let count = element.primitiveCount
+            let bpi = element.bytesPerIndex
+            element.data.withUnsafeBytes { rawBuffer in
+                let basePtr = rawBuffer.baseAddress!
+                for t in 0..<count {
+                    func readIndex(_ idx: Int) -> Int {
+                        let offset = idx * bpi
+                        switch bpi {
+                        case 2: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt16.self).pointee)
+                        case 4: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt32.self).pointee)
+                        default: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt8.self).pointee)
+                        }
+                    }
+                    triangleIndices.append((readIndex(t * 3), readIndex(t * 3 + 1), readIndex(t * 3 + 2)))
+                }
+            }
+        }
+        
+        guard !triangleIndices.isEmpty else { return nil }
+
+struct WeldKey: Hashable {
+            let x: Int64, y: Int64, z: Int64
+            init(_ v: SIMD3<Float>) {
+                x = Int64((v.x * 10000.0).rounded())
+                y = Int64((v.y * 10000.0).rounded())
+                z = Int64((v.z * 10000.0).rounded())
+            }
+        }
+
+var weldedMap: [WeldKey: [(triIndex: Int, normal: SIMD3<Float>)]] = [:]
+        var faceNormals = [SIMD3<Float>](repeating: .zero, count: triangleIndices.count)
+        
+        for (tIdx, (i0, i1, i2)) in triangleIndices.enumerated() {
+            let p0 = positions[i0], p1 = positions[i1], p2 = positions[i2]
+            let crossProd = simd_cross(p1 - p0, p2 - p0)
+            let len = simd_length(crossProd)
+            let unitN = len > 1e-8 ? (crossProd / len) : SIMD3<Float>(0, 1, 0)
+            faceNormals[tIdx] = unitN
+
+for idx in [i0, i1, i2] {
+                weldedMap[WeldKey(positions[idx]), default: []].append((tIdx, crossProd))
+            }
+        }
+
+let cosThreshold = cos(angleThresholdDegrees * .pi / 180.0)
+        var outNormals = [SIMD3<Float>](repeating: SIMD3<Float>(0, 1, 0), count: vertexCount)
+        
+        for (tIdx, (i0, i1, i2)) in triangleIndices.enumerated() {
+            let baseN = faceNormals[tIdx]
+            for idx in [i0, i1, i2] {
+                let neighbors = weldedMap[WeldKey(positions[idx])] ?? []
+                var sum = SIMD3<Float>.zero
+                for (nTriIdx, weightedN) in neighbors {
+                    if simd_dot(baseN, faceNormals[nTriIdx]) >= cosThreshold {
+                        sum += weightedN
+                    }
+                }
+                let sLen = simd_length(sum)
+                outNormals[idx] = sLen > 1e-8 ? (sum / sLen) : baseN
+            }
+        }
+        
+        let scnNormals = outNormals.map { SCNVector3($0.x, $0.y, $0.z) }
+        return SCNGeometrySource(normals: scnNormals)
+    }
+
+    private func computeModelWorldBounds(in scene: SCNScene) -> (
         center: SCNVector3, size: SCNVector3, radius: CGFloat
     ) {
         guard
@@ -206,6 +409,7 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
         var hasPoints = false
 
         modelRoot.enumerateHierarchy { node, _ in
+            if node.name == "CadEdgesOverlay" { return }
             guard !node.isHidden, let geo = node.geometry else { return }
             let (bMin, bMax) = geo.boundingBox
             guard bMin.x <= bMax.x && bMin.y <= bMax.y && bMin.z <= bMax.z
@@ -266,13 +470,16 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
         ) else { return }
 
         modelNode.enumerateHierarchy { node, _ in
+            if node.name == "CadEdgesOverlay" {
+                node.isHidden = wireframe
+                return
+            }
             if node.name == "ExtrusionPaths" || node.name == "TravelPaths" { return }
 
             guard let geometry = node.geometry else { return }
             for material in geometry.materials {
                 if material.lightingModel == .constant { continue }
 
- 
                 if material.value(forKey: "origLightingModel") == nil {
                     material.setValue(material.lightingModel.rawValue, forKey: "origLightingModel")
                 }
@@ -282,7 +489,6 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                 }
 
                 if xray {
- 
                     material.lightingModel = .blinn
                     material.transparency = 0.35
                     material.writesToDepthBuffer = false
@@ -310,7 +516,6 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                         material.emission.intensity = 0.45
                     }
                 } else {
- 
                     if let rawModel = material.value(forKey: "origLightingModel") as? String {
                         material.lightingModel = SCNMaterial.LightingModel(rawValue: rawModel)
                     }
@@ -318,7 +523,7 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                     material.transparencyMode = .default
                     material.blendMode = .replace
                     material.writesToDepthBuffer = true
-                    material.isDoubleSided = true
+                    material.isDoubleSided = false
                     material.multiply.contents = NSColor.white
                     material.emission.contents = NSColor.black
                     material.emission.intensity = 0.0
@@ -326,97 +531,6 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
             }
         }
     }
-    
-    private func computeSmoothNormals(for geometry: SCNGeometry, angleThresholdDegrees: Float) -> SCNGeometrySource? {
-        guard let vertexSource = geometry.sources(for: .vertex).first else { return nil }
-        
-        let vertexCount = vertexSource.vectorCount
-        guard vertexCount > 0 else { return nil }
-        
- 
-        var positions = [SIMD3<Float>](repeating: .zero, count: vertexCount)
-        vertexSource.data.withUnsafeBytes { rawBuffer in
-            let basePtr = rawBuffer.baseAddress!
-            for i in 0..<vertexCount {
-                let offset = vertexSource.dataOffset + i * vertexSource.dataStride
-                let floatPtr = basePtr.advanced(by: offset).assumingMemoryBound(to: Float.self)
-                positions[i] = SIMD3<Float>(floatPtr[0], floatPtr[1], floatPtr[2])
-            }
-        }
-        
- 
-        var triangleIndices: [(Int, Int, Int)] = []
-        for element in geometry.elements where element.primitiveType == .triangles {
-            let count = element.primitiveCount
-            let bpi = element.bytesPerIndex
-            element.data.withUnsafeBytes { rawBuffer in
-                let basePtr = rawBuffer.baseAddress!
-                for t in 0..<count {
-                    func readIndex(_ idx: Int) -> Int {
-                        let offset = idx * bpi
-                        switch bpi {
-                        case 2: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt16.self).pointee)
-                        case 4: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt32.self).pointee)
-                        default: return Int(basePtr.advanced(by: offset).assumingMemoryBound(to: UInt8.self).pointee)
-                        }
-                    }
-                    triangleIndices.append((readIndex(t * 3), readIndex(t * 3 + 1), readIndex(t * 3 + 2)))
-                }
-            }
-        }
-        
-        guard !triangleIndices.isEmpty else { return nil }
-        
- 
-        struct WeldKey: Hashable {
-            let x: Int64, y: Int64, z: Int64
-            init(_ v: SIMD3<Float>) {
-                x = Int64((v.x * 10000.0).rounded())
-                y = Int64((v.y * 10000.0).rounded())
-                z = Int64((v.z * 10000.0).rounded())
-            }
-        }
-        
- 
-        var weldedMap: [WeldKey: [(triIndex: Int, normal: SIMD3<Float>)]] = [:]
-        var faceNormals = [SIMD3<Float>](repeating: .zero, count: triangleIndices.count)
-        
-        for (tIdx, (i0, i1, i2)) in triangleIndices.enumerated() {
-            let p0 = positions[i0], p1 = positions[i1], p2 = positions[i2]
-            let crossProd = simd_cross(p1 - p0, p2 - p0)
-            let len = simd_length(crossProd)
-            let unitN = len > 1e-8 ? (crossProd / len) : SIMD3<Float>(0, 1, 0)
-            faceNormals[tIdx] = unitN
-            
- 
-            for idx in [i0, i1, i2] {
-                weldedMap[WeldKey(positions[idx]), default: []].append((tIdx, crossProd))
-            }
-        }
-        
- 
-        let cosThreshold = cos(angleThresholdDegrees * .pi / 180.0)
-        var outNormals = [SIMD3<Float>](repeating: SIMD3<Float>(0, 1, 0), count: vertexCount)
-        
-        for (tIdx, (i0, i1, i2)) in triangleIndices.enumerated() {
-            let baseN = faceNormals[tIdx]
-            for idx in [i0, i1, i2] {
-                let neighbors = weldedMap[WeldKey(positions[idx])] ?? []
-                var sum = SIMD3<Float>.zero
-                for (nTriIdx, weightedN) in neighbors {
-                    if simd_dot(baseN, faceNormals[nTriIdx]) >= cosThreshold {
-                        sum += weightedN
-                    }
-                }
-                let sLen = simd_length(sum)
-                outNormals[idx] = sLen > 1e-8 ? (sum / sLen) : baseN
-            }
-        }
-        
-        let scnNormals = outNormals.map { SCNVector3($0.x, $0.y, $0.z) }
-        return SCNGeometrySource(normals: scnNormals)
-    }
-
 
     private func applySmoothShading(in scene: SCNScene, enabled: Bool) {
         guard let modelNode = scene.rootNode.childNode(
@@ -424,16 +538,18 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
         ) else { return }
 
         modelNode.enumerateHierarchy { node, _ in
-            if node.name == "ExtrusionPaths" || node.name == "TravelPaths" { return }
+            if node.name == "ExtrusionPaths" || node.name == "TravelPaths" || node.name == "CadEdgesOverlay" {
+                return
+            }
             guard let geo = node.geometry else { return }
 
- 
-            if node.value(forKey: "origNormalsSource") == nil,
-               let origNormal = geo.sources(for: .normal).first {
-                node.setValue(origNormal, forKey: "origNormalsSource")
-            }
-
             if enabled {
+ 
+                if node.value(forKey: "origNormalsSource") == nil,
+                   let origNormal = geo.sources(for: .normal).first {
+                    node.setValue(origNormal, forKey: "origNormalsSource")
+                }
+
                 if node.value(forKey: "smoothNormalsSource") == nil {
                     if let smoothNormal = computeSmoothNormals(for: geo, angleThresholdDegrees: 30.0) {
                         node.setValue(smoothNormal, forKey: "smoothNormalsSource")
@@ -443,17 +559,17 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
                 if let smoothNormal = node.value(forKey: "smoothNormalsSource") as? SCNGeometrySource {
                     replaceNormalSource(on: node, with: smoothNormal)
                 }
-            }
- else {
+            } else {
  
-                if let origNormal = node.value(forKey: "origNormalsSource") as? SCNGeometrySource {
-                    replaceNormalSource(on: node, with: origNormal)
+                guard let origNormal = node.value(forKey: "origNormalsSource") as? SCNGeometrySource else {
+                    return
                 }
+                replaceNormalSource(on: node, with: origNormal)
             }
         }
     }
 
-    private func replaceNormalSource(on node: SCNNode, with normalSource: SCNGeometrySource) {
+private func replaceNormalSource(on node: SCNNode, with normalSource: SCNGeometrySource) {
         guard let geo = node.geometry else { return }
         let otherSources = geo.sources.filter { $0.semantic != .normal }
         let newGeo = SCNGeometry(sources: otherSources + [normalSource], elements: geo.elements)
@@ -461,8 +577,7 @@ private func computeModelWorldBounds(in scene: SCNScene) -> (
         node.geometry = newGeo
     }
 
-
-    private func applyCameraPreset(
+private func applyCameraPreset(
         _ preset: CameraPreset, in scnView: SCNView, scene: SCNScene
     ) {
         guard

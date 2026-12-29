@@ -95,8 +95,7 @@ struct ContentView: View {
         }
     }
 
-    
-    private let supportedExtensions = [
+private let supportedExtensions = [
         "step", "stp",
         "igs", "iges", "brep",
         "stl", "obj", "ply",
@@ -128,90 +127,78 @@ struct ContentView: View {
         "gbr", "ger", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "drl"
     ]
 
-
-    private func formatHasOwnColors(_ url: URL) -> Bool {
+private func formatHasOwnColors(_ url: URL) -> Bool {
         Self.ownColorExtensions.contains(url.pathExtension.lowercased())
     }
 
     private func isLineFormat(_ url: URL) -> Bool {
         Self.lineExtensions.contains(url.pathExtension.lowercased())
     }
-    
-    
-    private func applyLighting(intensity: Float) {
+
+private func applyLighting(intensity: Float) {
         let base = CGFloat(intensity)
 
+        scene.rootNode.childNode(withName: "KeyLight", recursively: false)?.removeFromParentNode()
+        scene.rootNode.childNode(withName: "FillLight", recursively: false)?.removeFromParentNode()
+        scene.rootNode.childNode(withName: "RimLight", recursively: false)?.removeFromParentNode()
+
+        if let mainCam = scene.rootNode.childNode(withName: "MainCamera", recursively: false) {
  
-        if let keyNode = scene.rootNode.childNode(withName: "KeyLight", recursively: false) {
-            keyNode.light?.intensity = max(400, base * 1050)
-        } else {
-            let light = SCNLight()
-            light.type = .directional
-            light.intensity = max(400, base * 1050)
-            light.color = NSColor(white: 1.0, alpha: 1.0)
-            light.castsShadow = false
-            let node = SCNNode()
-            node.name = "KeyLight"
-            node.light = light
-            node.eulerAngles = SCNVector3(-CGFloat.pi / 3.5, CGFloat.pi / 4.5, 0)
-            scene.rootNode.addChildNode(node)
+            if let headNode = mainCam.childNode(withName: "CameraHeadLight", recursively: false) {
+                headNode.light?.intensity = max(650, base * 1250)
+            } else {
+                let headLight = SCNLight()
+                headLight.type = .directional
+                headLight.intensity = max(650, base * 1250)
+                headLight.color = NSColor.white
+                headLight.castsShadow = false
+
+                let headLightNode = SCNNode()
+                headLightNode.name = "CameraHeadLight"
+                headLightNode.light = headLight
+ 
+                headLightNode.eulerAngles = SCNVector3(-0.62, 0.55, 0)
+                mainCam.addChildNode(headLightNode)
+            }
+
+if let sideNode = mainCam.childNode(withName: "CameraSideLight", recursively: false) {
+                sideNode.light?.intensity = max(140, base * 280)
+            } else {
+                let sideLight = SCNLight()
+                sideLight.type = .directional
+                sideLight.intensity = max(140, base * 280)
+                sideLight.color = NSColor(white: 0.95, alpha: 1.0)
+                sideLight.castsShadow = false
+
+                let sideLightNode = SCNNode()
+                sideLightNode.name = "CameraSideLight"
+                sideLightNode.light = sideLight
+                sideLightNode.eulerAngles = SCNVector3(0.45, -0.85, 0)
+                mainCam.addChildNode(sideLightNode)
+            }
         }
 
- 
- 
-        if let fillNode = scene.rootNode.childNode(withName: "FillLight", recursively: false) {
-            fillNode.light?.intensity = max(120, base * 320)
+if let ambientNode = scene.rootNode.childNode(withName: "AmbientLight", recursively: false) {
+            ambientNode.light?.intensity = max(120, base * 240)
         } else {
-            let fill = SCNLight()
-            fill.type = .directional
-            fill.intensity = max(120, base * 320)
-            fill.color = NSColor(srgbRed: 0.88, green: 0.92, blue: 1.0, alpha: 1.0) 
-            fill.castsShadow = false
-            let node = SCNNode()
-            node.name = "FillLight"
-            node.light = fill
-            node.eulerAngles = SCNVector3(-CGFloat.pi / 6, -CGFloat.pi * 0.72, 0)
-            scene.rootNode.addChildNode(node)
+            let ambientLight = SCNLight()
+            ambientLight.type = .ambient
+            ambientLight.intensity = max(120, base * 240)
+            ambientLight.color = NSColor.white
+
+            let ambientNode = SCNNode()
+            ambientNode.name = "AmbientLight"
+            ambientNode.light = ambientLight
+            scene.rootNode.addChildNode(ambientNode)
         }
 
- 
-        if let rimNode = scene.rootNode.childNode(withName: "RimLight", recursively: false) {
-            rimNode.light?.intensity = max(180, base * 450)
-        } else {
-            let rim = SCNLight()
-            rim.type = .directional
-            rim.intensity = max(180, base * 450)
-            rim.color = NSColor(srgbRed: 1.0, green: 0.97, blue: 0.92, alpha: 1.0)
-            rim.castsShadow = false
-            let node = SCNNode()
-            node.name = "RimLight"
-            node.light = rim
-            node.eulerAngles = SCNVector3(CGFloat.pi / 4.5, CGFloat.pi * 0.9, 0)
-            scene.rootNode.addChildNode(node)
-        }
-
- 
-        if let ambientNode = scene.rootNode.childNode(withName: "AmbientLight", recursively: false) {
-            ambientNode.light?.intensity = max(70, base * 110)
-        } else {
-            let ambient = SCNLight()
-            ambient.type = .ambient
-            ambient.intensity = max(70, base * 110)
-            ambient.color = NSColor(white: 0.80, alpha: 1.0)
-            let node = SCNNode()
-            node.name = "AmbientLight"
-            node.light = ambient
-            scene.rootNode.addChildNode(node)
-        }
-        
         if let url = currentFileURL, isLineFormat(url),
            let modelRoot = scene.rootNode.childNode(withName: "LoadedModelRoot", recursively: false) {
             applyConstantLineBrightness(intensity: intensity, in: modelRoot)
         }
     }
 
-    
-    private func applyTint(color: NSColor) {
+private func applyTint(color: NSColor) {
         guard let modelRoot = scene.rootNode.childNode(
             withName: "LoadedModelRoot", recursively: false
         ) else { return }
@@ -240,8 +227,7 @@ struct ContentView: View {
         isTintUserApplied = true
     }
 
-
-    private func resetTint() {
+private func resetTint() {
         guard let modelRoot = scene.rootNode.childNode(
             withName: "LoadedModelRoot", recursively: false
         ) else { return }
@@ -273,9 +259,7 @@ struct ContentView: View {
         isTintUserApplied = false
     }
 
-
-    
-    var body: some View {
+var body: some View {
         ZStack {
             InteractiveSceneView(
                 scene: scene,
@@ -1025,10 +1009,9 @@ struct ContentView: View {
         modelNode.enumerateHierarchy { node, _ in
             guard let geometry = node.geometry else { return }
             for material in geometry.materials where material.lightingModel != .constant {
- 
- 
-                if !hasOwnColors && !isTintUserApplied {
-                    material.diffuse.contents = NSColor(white: 0.76, alpha: 1.0)
+
+if !hasOwnColors && !isTintUserApplied {
+                    material.diffuse.contents = NSColor(white: 0.90, alpha: 1.0)
                 }
                 if material.specular.contents as? NSColor == NSColor.black || material.specular.contents == nil {
                     material.specular.contents = NSColor(white: 0.22, alpha: 1.0)
@@ -1396,9 +1379,8 @@ struct ContentView: View {
         }
     }
     }
-    
 
-    // MARK: - macOS 11+ Translucent Blur Effect
+// MARK: - macOS 11+ Translucent Blur Effect
     struct VisualEffectBlur: NSViewRepresentable {
         var material: NSVisualEffectView.Material = .hudWindow
         var blendingMode: NSVisualEffectView.BlendingMode = .withinWindow
